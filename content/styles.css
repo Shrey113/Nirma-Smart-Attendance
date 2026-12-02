@@ -1443,20 +1443,6 @@ select[name*="length"] {
   opacity: 1 !important;
 }
 
-@keyframes nsaMacDockBounce {
-  0%   { transform: translateY(0) scale(1); }
-  18%  { transform: translateY(-12px) scale(1.06); }
-  36%  { transform: translateY(0) scale(0.98); }
-  54%  { transform: translateY(-6px) scale(1.03); }
-  72%  { transform: translateY(0) scale(0.99); }
-  86%  { transform: translateY(-2.5px) scale(1.01); }
-  100% { transform: translateY(0) scale(1); }
-}
-
-.nsa-mac-bounce {
-  animation: nsaMacDockBounce 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
 #nsa-calendar-modal {
   width: 100% !important;
   max-width: 540px !important;

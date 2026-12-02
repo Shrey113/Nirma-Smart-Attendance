@@ -666,9 +666,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       const statusEl = document.getElementById('nsa-calendar-status');
 
       clearTimeout(calCloseTimer);
-      btnOpenDashCalendar.classList.remove('nsa-mac-bounce');
-      void btnOpenDashCalendar.offsetWidth;
-      btnOpenDashCalendar.classList.add('nsa-mac-bounce');
 
       if (preview && window.TimetableUtils) {
         preview.textContent = window.TimetableUtils.buildPrompt(records);

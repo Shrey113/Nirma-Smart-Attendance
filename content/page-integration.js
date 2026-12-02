@@ -892,12 +892,6 @@
       const anchorEl = triggerEl || document.getElementById('nsa-floating-trigger');
       this.lastCalendarTriggerEl = anchorEl || null;
 
-      if (anchorEl) {
-        anchorEl.classList.remove('nsa-mac-bounce');
-        void anchorEl.offsetWidth;
-        anchorEl.classList.add('nsa-mac-bounce');
-      }
-
       if (preview) {
         preview.textContent = this.getTimetablePrompt();
       }
