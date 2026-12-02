@@ -240,8 +240,6 @@ document.addEventListener('DOMContentLoaded', async () => {
               <span class="nsa-badge-type ${typeBadge}">${rec.loadType === 'Practical' ? 'Lab' : 'Lec'}</span>
             </div>
             <div class="nsa-card-meta">
-              <span>${rec.courseCode || ''}</span>
-              <span class="nsa-meta-dot">•</span>
               <span>${p}/${t} sessions</span>
             </div>
           </div>

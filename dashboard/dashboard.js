@@ -195,7 +195,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         <tr data-row-id="${id}">
           <td>
             <div style="font-weight: 700; color: #0f172a;">${r.courseName}</div>
-            <div style="font-size: 11px; color: #64748b;">${r.courseCode}</div>
           </td>
           <td>
             <span class="nsa-type-tag ${typeTag}">${r.loadType}</span>

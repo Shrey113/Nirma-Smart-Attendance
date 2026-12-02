@@ -523,8 +523,6 @@
                 <span class="nsa-badge-type ${typeBadge}">${rec.loadType === 'Practical' ? 'Lab' : 'Lec'}</span>
               </div>
               <div class="nsa-card-meta">
-                <span>${rec.courseCode || ''}</span>
-                <span class="nsa-meta-dot">•</span>
                 <span>${p}/${t} sessions</span>
               </div>
             </div>
@@ -581,7 +579,7 @@
 
       select.innerHTML = records.map(r => `
         <option value="${r.id}" ${r.id === this.selectedSubjectId ? 'selected' : ''}>
-          ${r.courseCode} - ${r.courseName} (${r.loadType})
+          ${r.courseName} (${r.loadType})
         </option>
       `).join('');
     }
@@ -721,8 +719,6 @@
                 <div class="nsa-course-info">
                   <h2 class="nsa-single-title">${rec.courseName}</h2>
                   <div class="nsa-single-meta">
-                    <strong>${rec.courseCode || 'N/A'}</strong>
-                    <span>•</span>
                     <span class="nsa-type-pill ${typeClass}">${rec.loadType}</span>
                   </div>
                 </div>
