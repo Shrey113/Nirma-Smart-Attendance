@@ -1337,12 +1337,20 @@ body {
 .nsa-cal-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
   padding: 13px 20px;
   border-top: 1px solid #e2e8f0;
   background: #f8fafc;
   flex-shrink: 0;
+}
+
+.nsa-cal-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
 }
 
 .nsa-cal-cancel-btn {

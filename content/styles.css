@@ -1852,12 +1852,20 @@ select[name*="length"] {
 .nsa-cal-footer {
   display: flex !important;
   align-items: center !important;
-  justify-content: flex-end !important;
+  justify-content: space-between !important;
   gap: 10px !important;
+  flex-wrap: wrap !important;
   padding: 13px 20px !important;
   border-top: 1px solid #e2e8f0 !important;
   background: #f8fafc !important;
   flex-shrink: 0 !important;
+}
+
+.nsa-cal-footer-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin-left: auto !important;
 }
 
 .nsa-cal-cancel-btn {
