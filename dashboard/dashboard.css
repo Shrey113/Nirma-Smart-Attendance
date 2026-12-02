@@ -952,6 +952,84 @@ body {
   gap: 10px;
 }
 
+.nsa-cal-app-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.nsa-cal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nsa-cal-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nsa-tt-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nsa-cal-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nsa-cal-icon-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.nsa-tt-config-wrap {
+  position: relative;
+}
+
+.nsa-tt-config-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 310px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  padding: 14px;
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 20;
+}
+
+.nsa-tt-config-menu.open {
+  display: flex;
+}
+
+.nsa-tt-config-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .nsa-cal-icon-box {
   width: 34px;
   height: 34px;
@@ -1286,25 +1364,60 @@ body {
 
 .nsa-batch-pills {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 3px;
+  padding: 4px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  width: 100%;
 }
 
 .nsa-batch-pill {
-  padding: 5px 12px;
-  border-radius: 6px;
+  flex: 1;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.nsa-batch-pill:hover {
+  color: #0f172a;
+}
+
+.nsa-batch-pills.nsa-batch-select-mode {
+  padding: 0;
+  background: transparent;
+}
+
+.nsa-batch-select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
   border: 1px solid #cbd5e1;
   background: #ffffff;
-  color: #334155;
-  font-size: 12px;
+  color: #0f172a;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
+.nsa-batch-select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 .nsa-batch-pill.active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 1px 1px rgba(15, 23, 42, 0.06);
 }
 
 .nsa-batch-preview-note {

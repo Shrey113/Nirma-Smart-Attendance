@@ -456,12 +456,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const footerView = document.getElementById('nsa-cal-footer-view');
     const titleEl = document.getElementById('nsa-cal-title');
     const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
+    const headerActions = document.getElementById('nsa-tt-header-actions');
+    const branchBadge = document.getElementById('nsa-tt-branch-badge');
+    const cfgMenu = document.getElementById('nsa-tt-config-menu');
 
     if (loadingView) loadingView.style.display = 'none';
     if (importView) importView.style.display = 'flex';
     if (ttView) ttView.style.display = 'none';
     if (footerImport) footerImport.style.display = 'flex';
     if (footerView) footerView.style.display = 'none';
+    if (headerActions) headerActions.style.display = 'none';
+    if (branchBadge) branchBadge.style.display = 'none';
+    if (cfgMenu) cfgMenu.classList.remove('open');
     if (titleEl) titleEl.textContent = 'Sync Weekly Timetable';
     if (subEl) subEl.textContent = 'Import your schedule using ChatGPT JSON';
   };
@@ -478,14 +484,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     const footerView = document.getElementById('nsa-cal-footer-view');
     const titleEl = document.getElementById('nsa-cal-title');
     const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
+    const headerActions = document.getElementById('nsa-tt-header-actions');
+    const branchBadge = document.getElementById('nsa-tt-branch-badge');
 
     if (loadingView) loadingView.style.display = 'none';
     if (importView) importView.style.display = 'none';
     if (ttView) ttView.style.display = 'flex';
     if (footerImport) footerImport.style.display = 'none';
     if (footerView) footerView.style.display = 'flex';
+    if (headerActions) headerActions.style.display = 'flex';
     if (titleEl) titleEl.textContent = 'Weekly Timetable';
     if (subEl) subEl.textContent = timetableData.timetable_title || 'Synced Class Schedule';
+    if (branchBadge) {
+      if (timetableData.branch) {
+        branchBadge.textContent = timetableData.branch;
+        branchBadge.style.display = 'inline-block';
+      } else {
+        branchBadge.style.display = 'none';
+      }
+    }
 
     let selectedBatch = 'ALL';
     let nameMode = 'short';
@@ -502,14 +519,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    const metaEl = document.getElementById('nsa-tt-meta-info');
-    if (metaEl) {
-      metaEl.innerHTML = `
-        <span class="nsa-tt-synced-pill">Synced</span>
-        ${timetableData.branch ? `<span class="nsa-tt-branch-pill">${esc(timetableData.branch)}</span>` : ''}
-      `;
-    }
-
     const batches = Array.isArray(timetableData.available_batches) ? timetableData.available_batches : [];
     if (selectedBatch !== 'ALL' && !batches.includes(selectedBatch)) {
       selectedBatch = 'ALL';
@@ -523,21 +532,45 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (pillsEl) {
         const allOptions = ['ALL', ...batches];
-        pillsEl.innerHTML = allOptions.map(b => `
-          <button type="button" class="nsa-batch-pill ${b === activeBatch ? 'active' : ''}" data-batch="${esc(b)}">
-            ${b === 'ALL' ? 'All Batches' : esc(b)}
-          </button>
-        `).join('');
+        if (batches.length > 3) {
+          pillsEl.classList.add('nsa-batch-select-mode');
+          pillsEl.innerHTML = `
+            <select id="nsa-batch-select" class="nsa-batch-select" aria-label="Select Practical Batch">
+              ${allOptions.map(b => `
+                <option value="${esc(b)}" ${b === activeBatch ? 'selected' : ''}>
+                  ${b === 'ALL' ? 'All Batches' : esc(b)}
+                </option>
+              `).join('')}
+            </select>
+          `;
+          const sel = document.getElementById('nsa-batch-select');
+          if (sel) {
+            sel.addEventListener('change', async (e) => {
+              const chosen = e.target.value || 'ALL';
+              if (window.AttendanceStorage && typeof window.AttendanceStorage.saveSelectedBatch === 'function') {
+                await window.AttendanceStorage.saveSelectedBatch(chosen);
+              }
+              renderBatchAndDays(chosen, activeNameMode);
+            });
+          }
+        } else {
+          pillsEl.classList.remove('nsa-batch-select-mode');
+          pillsEl.innerHTML = allOptions.map(b => `
+            <button type="button" class="nsa-batch-pill ${b === activeBatch ? 'active' : ''}" data-batch="${esc(b)}">
+              ${b === 'ALL' ? 'All Batches' : esc(b)}
+            </button>
+          `).join('');
 
-        pillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            const chosen = btn.getAttribute('data-batch') || 'ALL';
-            if (window.AttendanceStorage && typeof window.AttendanceStorage.saveSelectedBatch === 'function') {
-              await window.AttendanceStorage.saveSelectedBatch(chosen);
-            }
-            renderBatchAndDays(chosen, activeNameMode);
+          pillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const chosen = btn.getAttribute('data-batch') || 'ALL';
+              if (window.AttendanceStorage && typeof window.AttendanceStorage.saveSelectedBatch === 'function') {
+                await window.AttendanceStorage.saveSelectedBatch(chosen);
+              }
+              renderBatchAndDays(chosen, activeNameMode);
+            });
           });
-        });
+        }
       }
 
       if (namePillsEl) {
@@ -628,7 +661,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (calBack) calBack.addEventListener('click', closeDashCalendar);
   if (calCancel) calCancel.addEventListener('click', closeDashCalendar);
   if (calDone) calDone.addEventListener('click', closeDashCalendar);
-  if (ttEditBtn) ttEditBtn.addEventListener('click', showDashImportView);
+  if (ttEditBtn) {
+    ttEditBtn.addEventListener('click', () => {
+      const cfgMenu = document.getElementById('nsa-tt-config-menu');
+      if (cfgMenu) cfgMenu.classList.remove('open');
+      showDashImportView();
+    });
+  }
+
+  const ttConfigBtn = document.getElementById('nsa-tt-config-btn');
+  const ttConfigMenu = document.getElementById('nsa-tt-config-menu');
+  if (ttConfigBtn && ttConfigMenu) {
+    ttConfigBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = ttConfigMenu.classList.toggle('open');
+      ttConfigBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+      if (ttConfigMenu.classList.contains('open') && !e.target.closest('.nsa-tt-config-wrap')) {
+        ttConfigMenu.classList.remove('open');
+        ttConfigBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
 
   if (calCopyBtn) {
     calCopyBtn.addEventListener('click', async () => {

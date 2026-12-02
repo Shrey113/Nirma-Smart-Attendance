@@ -237,15 +237,38 @@
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                   Back
                 </button>
-                <div class="nsa-cal-icon-box" aria-hidden="true">
-                  <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                </div>
+                <img src="${chrome.runtime.getURL('assets/icons/icon48.png')}" class="nsa-cal-app-icon" alt="Smart Attendance" width="32" height="32">
                 <div>
-                  <h3 id="nsa-cal-title" class="nsa-cal-title">Sync Weekly Timetable</h3>
+                  <div class="nsa-cal-title-row">
+                    <h3 id="nsa-cal-title" class="nsa-cal-title">Sync Weekly Timetable</h3>
+                    <span id="nsa-tt-branch-badge" class="nsa-tt-branch-pill" style="display:none;"></span>
+                  </div>
                   <div class="nsa-cal-sub">Import your schedule using ChatGPT JSON</div>
                 </div>
               </div>
-              <button id="nsa-calendar-close" type="button" class="nsa-close-btn" aria-label="Close" title="Close">&times;</button>
+              <div class="nsa-cal-header-right">
+                <div id="nsa-tt-header-actions" class="nsa-tt-header-actions" style="display:none;">
+                  <div class="nsa-tt-config-wrap">
+                    <button id="nsa-tt-config-btn" type="button" class="nsa-cal-icon-btn" title="Filter & Display Options" aria-label="Filter and Display Options" aria-expanded="false">
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+                    </button>
+                    <div id="nsa-tt-config-menu" class="nsa-tt-config-menu" role="region" aria-label="Timetable Options">
+                      <div class="nsa-tt-config-group">
+                        <div class="nsa-batch-label">Practical Batch</div>
+                        <div class="nsa-batch-pills" id="nsa-batch-pills"></div>
+                      </div>
+                      <div class="nsa-tt-config-group">
+                        <div class="nsa-batch-label">Course Name</div>
+                        <div class="nsa-batch-pills" id="nsa-name-mode-pills"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <button id="nsa-tt-edit-btn" type="button" class="nsa-cal-icon-btn" title="Edit / Re-import JSON" aria-label="Edit / Re-import JSON">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                  </button>
+                </div>
+                <button id="nsa-calendar-close" type="button" class="nsa-close-btn" aria-label="Close" title="Close">&times;</button>
+              </div>
             </div>
 
             <div class="nsa-cal-body">
@@ -253,12 +276,29 @@
                 Loading saved timetable...
               </div>
 
-              <!-- Import View -->
+              <!-- Import View (3-Step Setup) -->
               <div id="nsa-cal-import-view" style="display:flex; flex-direction:column; gap:14px;">
-                <div class="nsa-cal-import-section">
-                  <p class="nsa-cal-intro">
-                    Upload a screenshot or PDF of your weekly timetable to ChatGPT, then copy and paste this prompt with it:
+                <p class="nsa-cal-intro">
+                  If you want to sync your weekly timetable, follow these 3 quick steps:
+                </p>
+
+                <!-- Step 1 -->
+                <div class="nsa-cal-step-card">
+                  <div class="nsa-cal-step-head">
+                    <span class="nsa-cal-step-num">1</span>
+                    <span class="nsa-cal-step-title">Get your weekly timetable ready for ChatGPT</span>
+                  </div>
+                  <p class="nsa-cal-step-desc">
+                    Open ChatGPT and upload a screenshot, image, or PDF of your weekly class timetable.
                   </p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="nsa-cal-step-card">
+                  <div class="nsa-cal-step-head">
+                    <span class="nsa-cal-step-num">2</span>
+                    <span class="nsa-cal-step-title">Copy this prompt and paste it with your timetable</span>
+                  </div>
                   <div class="nsa-cal-prompt-actions">
                     <button id="nsa-copy-prompt-btn" type="button" class="nsa-cal-copy-btn">
                       <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -268,32 +308,21 @@
                   </div>
                 </div>
 
-                <div class="nsa-cal-import-section">
-                  <label for="nsa-calendar-json-input" class="nsa-cal-field-label">
-                    Paste the generated JSON response below:
-                  </label>
-                  <textarea id="nsa-calendar-json-input" class="nsa-cal-textarea" placeholder='Paste JSON generated by ChatGPT here...&#10;{&#10;  "timetable_title": "Classwise Time Table",&#10;  "available_batches": ["A1", "A2", "A3"],&#10;  "selected_batch": "ALL",&#10;  "Monday": [&#10;    { "course": "Object Oriented Programming", "type": "Lecture", "batch": null, "start": "09:00 AM", "end": "10:00 AM" }&#10;  ]&#10;}'></textarea>
-                  <div id="nsa-calendar-status" class="nsa-cal-status" role="status" aria-live="polite"></div>
+                <!-- Step 3 -->
+                <div class="nsa-cal-step-card">
+                  <div class="nsa-cal-step-head">
+                    <span class="nsa-cal-step-num">3</span>
+                    <label for="nsa-calendar-json-input" class="nsa-cal-step-title">Paste the generated JSON text below &amp; submit</label>
+                  </div>
+                  <div class="nsa-cal-textarea-wrap">
+                    <textarea id="nsa-calendar-json-input" class="nsa-cal-textarea" placeholder='Paste JSON generated by ChatGPT here...&#10;{&#10;  "timetable_title": "Classwise Time Table",&#10;  "available_batches": ["A1", "A2", "A3"],&#10;  "selected_batch": "ALL",&#10;  "Monday": [&#10;    { "course": "Object Oriented Programming", "type": "Lecture", "batch": null, "start": "09:00 AM", "end": "10:00 AM" }&#10;  ]&#10;}'></textarea>
+                    <div id="nsa-calendar-status" class="nsa-cal-status" role="status" aria-live="polite"></div>
+                  </div>
                 </div>
               </div>
 
-              <!-- Interactive Weekly Timetable View (with Dynamic Batch Filter) -->
+              <!-- Interactive Weekly Timetable View -->
               <div id="nsa-cal-timetable-view" style="display:none; flex-direction:column; gap:10px;">
-                <div class="nsa-tt-toolbar">
-                  <div class="nsa-tt-toolbar-left">
-                    <div class="nsa-tt-meta-info" id="nsa-tt-meta-info"></div>
-                    <div class="nsa-batch-inline">
-                      <span class="nsa-batch-label">Batch:</span>
-                      <div class="nsa-batch-pills" id="nsa-batch-pills"></div>
-                    </div>
-                    <div class="nsa-batch-inline">
-                      <span class="nsa-batch-label">Name:</span>
-                      <div class="nsa-batch-pills" id="nsa-name-mode-pills"></div>
-                    </div>
-                  </div>
-                  <button id="nsa-tt-edit-btn" type="button" class="nsa-tt-edit-btn">Edit / Re-import JSON</button>
-                </div>
-
                 <div class="nsa-tt-days-list" id="nsa-tt-days-list"></div>
               </div>
             </div>
@@ -518,7 +547,25 @@
       const ttEditBtn = document.getElementById('nsa-tt-edit-btn');
       if (ttEditBtn) {
         ttEditBtn.addEventListener('click', () => {
+          const cfgMenu = document.getElementById('nsa-tt-config-menu');
+          if (cfgMenu) cfgMenu.classList.remove('open');
           this.showImportView();
+        });
+      }
+
+      const ttConfigBtn = document.getElementById('nsa-tt-config-btn');
+      const ttConfigMenu = document.getElementById('nsa-tt-config-menu');
+      if (ttConfigBtn && ttConfigMenu) {
+        ttConfigBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = ttConfigMenu.classList.toggle('open');
+          ttConfigBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        document.addEventListener('click', (e) => {
+          if (ttConfigMenu.classList.contains('open') && !e.target.closest('.nsa-tt-config-wrap')) {
+            ttConfigMenu.classList.remove('open');
+            ttConfigBtn.setAttribute('aria-expanded', 'false');
+          }
         });
       }
 
@@ -663,12 +710,18 @@
       const footerView = document.getElementById('nsa-cal-footer-view');
       const titleEl = document.getElementById('nsa-cal-title');
       const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
+      const headerActions = document.getElementById('nsa-tt-header-actions');
+      const branchBadge = document.getElementById('nsa-tt-branch-badge');
+      const cfgMenu = document.getElementById('nsa-tt-config-menu');
 
       if (loadingView) loadingView.style.display = 'none';
       if (importView) importView.style.display = 'flex';
       if (ttView) ttView.style.display = 'none';
       if (footerImport) footerImport.style.display = 'flex';
       if (footerView) footerView.style.display = 'none';
+      if (headerActions) headerActions.style.display = 'none';
+      if (branchBadge) branchBadge.style.display = 'none';
+      if (cfgMenu) cfgMenu.classList.remove('open');
       if (titleEl) titleEl.textContent = 'Sync Weekly Timetable';
       if (subEl) subEl.textContent = 'Import your schedule using ChatGPT JSON';
     }
@@ -683,14 +736,25 @@
       const footerView = document.getElementById('nsa-cal-footer-view');
       const titleEl = document.getElementById('nsa-cal-title');
       const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
+      const headerActions = document.getElementById('nsa-tt-header-actions');
+      const branchBadge = document.getElementById('nsa-tt-branch-badge');
 
       if (loadingView) loadingView.style.display = 'none';
       if (importView) importView.style.display = 'none';
       if (ttView) ttView.style.display = 'flex';
       if (footerImport) footerImport.style.display = 'none';
       if (footerView) footerView.style.display = 'flex';
+      if (headerActions) headerActions.style.display = 'flex';
       if (titleEl) titleEl.textContent = 'Weekly Timetable';
       if (subEl) subEl.textContent = timetableData.timetable_title || 'Synced Class Schedule';
+      if (branchBadge) {
+        if (timetableData.branch) {
+          branchBadge.textContent = timetableData.branch;
+          branchBadge.style.display = 'inline-block';
+        } else {
+          branchBadge.style.display = 'none';
+        }
+      }
 
       let selectedBatch = 'ALL';
       let nameMode = 'short';
@@ -707,14 +771,6 @@
         }
       }
 
-      const metaEl = document.getElementById('nsa-tt-meta-info');
-      if (metaEl) {
-        metaEl.innerHTML = `
-          <span class="nsa-tt-synced-pill">Synced</span>
-          ${timetableData.branch ? `<span class="nsa-tt-branch-pill">${this.escapeHtml(timetableData.branch)}</span>` : ''}
-        `;
-      }
-
       const batches = Array.isArray(timetableData.available_batches) ? timetableData.available_batches : [];
       if (selectedBatch !== 'ALL' && !batches.includes(selectedBatch)) {
         selectedBatch = 'ALL';
@@ -728,21 +784,45 @@
 
         if (pillsEl) {
           const allOptions = ['ALL', ...batches];
-          pillsEl.innerHTML = allOptions.map(b => `
-            <button type="button" class="nsa-batch-pill ${b === activeBatch ? 'active' : ''}" data-batch="${this.escapeHtml(b)}">
-              ${b === 'ALL' ? 'All Batches' : this.escapeHtml(b)}
-            </button>
-          `).join('');
+          if (batches.length > 3) {
+            pillsEl.classList.add('nsa-batch-select-mode');
+            pillsEl.innerHTML = `
+              <select id="nsa-batch-select" class="nsa-batch-select" aria-label="Select Practical Batch">
+                ${allOptions.map(b => `
+                  <option value="${this.escapeHtml(b)}" ${b === activeBatch ? 'selected' : ''}>
+                    ${b === 'ALL' ? 'All Batches' : this.escapeHtml(b)}
+                  </option>
+                `).join('')}
+              </select>
+            `;
+            const sel = document.getElementById('nsa-batch-select');
+            if (sel) {
+              sel.addEventListener('change', async (e) => {
+                const chosen = e.target.value || 'ALL';
+                if (root.AttendanceStorage && typeof root.AttendanceStorage.saveSelectedBatch === 'function') {
+                  await root.AttendanceStorage.saveSelectedBatch(chosen);
+                }
+                renderBatchPillsAndDays(chosen, activeNameMode);
+              });
+            }
+          } else {
+            pillsEl.classList.remove('nsa-batch-select-mode');
+            pillsEl.innerHTML = allOptions.map(b => `
+              <button type="button" class="nsa-batch-pill ${b === activeBatch ? 'active' : ''}" data-batch="${this.escapeHtml(b)}">
+                ${b === 'ALL' ? 'All Batches' : this.escapeHtml(b)}
+              </button>
+            `).join('');
 
-          pillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
-            btn.addEventListener('click', async () => {
-              const chosen = btn.getAttribute('data-batch') || 'ALL';
-              if (root.AttendanceStorage && typeof root.AttendanceStorage.saveSelectedBatch === 'function') {
-                await root.AttendanceStorage.saveSelectedBatch(chosen);
-              }
-              renderBatchPillsAndDays(chosen, activeNameMode);
+            pillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+              btn.addEventListener('click', async () => {
+                const chosen = btn.getAttribute('data-batch') || 'ALL';
+                if (root.AttendanceStorage && typeof root.AttendanceStorage.saveSelectedBatch === 'function') {
+                  await root.AttendanceStorage.saveSelectedBatch(chosen);
+                }
+                renderBatchPillsAndDays(chosen, activeNameMode);
+              });
             });
-          });
+          }
         }
 
         if (namePillsEl) {
