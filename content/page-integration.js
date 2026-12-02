@@ -302,11 +302,16 @@
                     <span class="nsa-cal-step-title">Copy this prompt and paste it with your timetable</span>
                   </div>
                   <div class="nsa-cal-prompt-actions">
-                    <button id="nsa-copy-prompt-btn" type="button" class="nsa-cal-copy-btn">
-                      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                      Click to Copy Prompt
-                    </button>
-                    <div id="nsa-cal-prompt-preview" class="nsa-cal-prompt-preview"></div>
+                    <div class="nsa-cal-prompt-btn-row">
+                      <button id="nsa-copy-prompt-btn" type="button" class="nsa-cal-copy-btn">
+                        <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        Click to Copy Prompt
+                      </button>
+                      <button id="nsa-toggle-prompt-btn" type="button" class="nsa-cal-preview-toggle-btn" aria-expanded="false" aria-controls="nsa-cal-prompt-preview">
+                        Show Preview
+                      </button>
+                    </div>
+                    <div id="nsa-cal-prompt-preview" class="nsa-cal-prompt-preview" style="display:none;"></div>
                   </div>
                 </div>
 
@@ -453,7 +458,19 @@
       const calBack = document.getElementById('nsa-calendar-back');
       const calCancel = document.getElementById('nsa-calendar-cancel');
       const calCopyBtn = document.getElementById('nsa-copy-prompt-btn');
+      const calTogglePromptBtn = document.getElementById('nsa-toggle-prompt-btn');
       const calSubmitBtn = document.getElementById('nsa-calendar-submit-btn');
+
+      if (calTogglePromptBtn) {
+        calTogglePromptBtn.addEventListener('click', () => {
+          const preview = document.getElementById('nsa-cal-prompt-preview');
+          if (!preview) return;
+          const isHidden = preview.style.display === 'none' || !preview.style.display;
+          preview.style.display = isHidden ? 'block' : 'none';
+          calTogglePromptBtn.textContent = isHidden ? 'Hide Preview' : 'Show Preview';
+          calTogglePromptBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+        });
+      }
 
       if (calOverlay) {
         calOverlay.addEventListener('click', (e) => {

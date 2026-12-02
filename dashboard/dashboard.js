@@ -439,7 +439,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   const calCancel = document.getElementById('nsa-calendar-cancel');
   const calDone = document.getElementById('nsa-calendar-done-btn');
   const calCopyBtn = document.getElementById('nsa-copy-prompt-btn');
+  const calTogglePromptBtn = document.getElementById('nsa-toggle-prompt-btn');
   const calSubmitBtn = document.getElementById('nsa-calendar-submit-btn');
+
+  if (calTogglePromptBtn) {
+    calTogglePromptBtn.addEventListener('click', () => {
+      const preview = document.getElementById('nsa-cal-prompt-preview');
+      if (!preview) return;
+      const isHidden = preview.style.display === 'none' || !preview.style.display;
+      preview.style.display = isHidden ? 'block' : 'none';
+      calTogglePromptBtn.textContent = isHidden ? 'Hide Preview' : 'Show Preview';
+      calTogglePromptBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+    });
+  }
   const ttEditBtn = document.getElementById('nsa-tt-edit-btn');
 
   let calCloseTimer = null;
