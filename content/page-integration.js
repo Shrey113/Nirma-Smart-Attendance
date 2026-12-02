@@ -233,64 +233,47 @@
           <div id="nsa-calendar-modal" role="dialog" aria-modal="true" aria-labelledby="nsa-cal-title">
             <div class="nsa-cal-header">
               <div class="nsa-cal-header-left">
-                <button id="nsa-calendar-back" type="button" class="nsa-cal-back-btn" title="Back">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <button id="nsa-calendar-back" type="button" class="nsa-cal-back-btn" aria-label="Back">
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                   Back
                 </button>
-                <div class="nsa-cal-icon-box">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                <div class="nsa-cal-icon-box" aria-hidden="true">
+                  <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 </div>
                 <div>
                   <h3 id="nsa-cal-title" class="nsa-cal-title">Sync Weekly Timetable</h3>
                   <div class="nsa-cal-sub">Import your schedule using ChatGPT JSON</div>
                 </div>
               </div>
-              <button id="nsa-calendar-close" type="button" class="nsa-close-btn" title="Close">&times;</button>
+              <button id="nsa-calendar-close" type="button" class="nsa-close-btn" aria-label="Close" title="Close">&times;</button>
             </div>
 
             <div class="nsa-cal-body">
-              <!-- Import View (3-Step Setup) -->
+              <div id="nsa-cal-loading-view" class="nsa-cal-loading" role="status" aria-live="polite" style="display:none;">
+                Loading saved timetable...
+              </div>
+
+              <!-- Import View -->
               <div id="nsa-cal-import-view" style="display:flex; flex-direction:column; gap:14px;">
-                <p class="nsa-cal-intro">
-                  If you want to sync your weekly timetable, follow these 3 quick steps:
-                </p>
-
-                <!-- Step 1 -->
-                <div class="nsa-cal-step-card">
-                  <div class="nsa-cal-step-head">
-                    <span class="nsa-cal-step-num">1</span>
-                    <span class="nsa-cal-step-title">Get your weekly timetable ready for ChatGPT</span>
-                  </div>
-                  <p class="nsa-cal-step-desc">
-                    Open ChatGPT and upload a screenshot, image, or PDF of your weekly class timetable.
+                <div class="nsa-cal-import-section">
+                  <p class="nsa-cal-intro">
+                    Upload a screenshot or PDF of your weekly timetable to ChatGPT, then copy and paste this prompt with it:
                   </p>
-                </div>
-
-                <!-- Step 2 -->
-                <div class="nsa-cal-step-card">
-                  <div class="nsa-cal-step-head">
-                    <span class="nsa-cal-step-num">2</span>
-                    <span class="nsa-cal-step-title">Copy this prompt and paste it with your timetable</span>
-                  </div>
                   <div class="nsa-cal-prompt-actions">
                     <button id="nsa-copy-prompt-btn" type="button" class="nsa-cal-copy-btn">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                       Click to Copy Prompt
                     </button>
                     <div id="nsa-cal-prompt-preview" class="nsa-cal-prompt-preview"></div>
                   </div>
                 </div>
 
-                <!-- Step 3 -->
-                <div class="nsa-cal-step-card">
-                  <div class="nsa-cal-step-head">
-                    <span class="nsa-cal-step-num">3</span>
-                    <span class="nsa-cal-step-title">Paste the generated JSON text below &amp; submit</span>
-                  </div>
-                  <div class="nsa-cal-textarea-wrap">
-                    <textarea id="nsa-calendar-json-input" class="nsa-cal-textarea" placeholder='Paste JSON generated by ChatGPT here...&#10;{&#10;  "timetable_title": "Classwise Time Table",&#10;  "available_batches": ["A1", "A2", "A3"],&#10;  "selected_batch": "ALL",&#10;  "Monday": [&#10;    { "course": "Object Oriented Programming", "type": "Lecture", "batch": null, "start": "09:00", "end": "10:00" }&#10;  ],&#10;  ...&#10;}'></textarea>
-                    <div id="nsa-calendar-status" class="nsa-cal-status"></div>
-                  </div>
+                <div class="nsa-cal-import-section">
+                  <label for="nsa-calendar-json-input" class="nsa-cal-field-label">
+                    Paste the generated JSON response below:
+                  </label>
+                  <textarea id="nsa-calendar-json-input" class="nsa-cal-textarea" placeholder='Paste JSON generated by ChatGPT here...&#10;{&#10;  "timetable_title": "Classwise Time Table",&#10;  "available_batches": ["A1", "A2", "A3"],&#10;  "selected_batch": "ALL",&#10;  "Monday": [&#10;    { "course": "Object Oriented Programming", "type": "Lecture", "batch": null, "start": "09:00 AM", "end": "10:00 AM" }&#10;  ]&#10;}'></textarea>
+                  <div id="nsa-calendar-status" class="nsa-cal-status" role="status" aria-live="polite"></div>
                 </div>
               </div>
 
@@ -445,6 +428,11 @@
           if (e.target === calOverlay) this.closeCalendarModal();
         });
       }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && calOverlay && calOverlay.classList.contains('open')) {
+          this.closeCalendarModal();
+        }
+      });
       if (calClose) calClose.addEventListener('click', () => this.closeCalendarModal());
       if (calBack) calBack.addEventListener('click', () => this.closeCalendarModal());
       if (calCancel) calCancel.addEventListener('click', () => this.closeCalendarModal());
@@ -668,6 +656,7 @@
     showImportView() {
       const modalEl = document.getElementById('nsa-calendar-modal');
       if (modalEl) modalEl.classList.remove('nsa-cal-modal-wide');
+      const loadingView = document.getElementById('nsa-cal-loading-view');
       const importView = document.getElementById('nsa-cal-import-view');
       const ttView = document.getElementById('nsa-cal-timetable-view');
       const footerImport = document.getElementById('nsa-cal-footer-import');
@@ -675,6 +664,7 @@
       const titleEl = document.getElementById('nsa-cal-title');
       const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
 
+      if (loadingView) loadingView.style.display = 'none';
       if (importView) importView.style.display = 'flex';
       if (ttView) ttView.style.display = 'none';
       if (footerImport) footerImport.style.display = 'flex';
@@ -686,6 +676,7 @@
     async showTimetableView(timetableData) {
       const modalEl = document.getElementById('nsa-calendar-modal');
       if (modalEl) modalEl.classList.add('nsa-cal-modal-wide');
+      const loadingView = document.getElementById('nsa-cal-loading-view');
       const importView = document.getElementById('nsa-cal-import-view');
       const ttView = document.getElementById('nsa-cal-timetable-view');
       const footerImport = document.getElementById('nsa-cal-footer-import');
@@ -693,6 +684,7 @@
       const titleEl = document.getElementById('nsa-cal-title');
       const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
 
+      if (loadingView) loadingView.style.display = 'none';
       if (importView) importView.style.display = 'none';
       if (ttView) ttView.style.display = 'flex';
       if (footerImport) footerImport.style.display = 'none';
@@ -809,6 +801,14 @@
         statusEl.textContent = '';
       }
 
+      const loadingView = document.getElementById('nsa-cal-loading-view');
+      const importView = document.getElementById('nsa-cal-import-view');
+      const ttView = document.getElementById('nsa-cal-timetable-view');
+      if (loadingView) loadingView.style.display = 'block';
+      if (importView) importView.style.display = 'none';
+      if (ttView) ttView.style.display = 'none';
+      overlay.classList.add('open');
+
       let saved = null;
       if (root.AttendanceStorage && typeof root.AttendanceStorage.getTimetable === 'function') {
         saved = await root.AttendanceStorage.getTimetable();
@@ -820,8 +820,6 @@
       } else {
         this.showImportView();
       }
-
-      overlay.classList.add('open');
     }
 
     closeCalendarModal() {

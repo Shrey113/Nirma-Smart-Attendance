@@ -83,7 +83,7 @@
 
     for (const day of WEEKDAYS) {
       if (!Array.isArray(obj[day])) {
-        return { valid: false, error: `Missing or invalid array for "${day}". All 6 weekdays (Monday–Saturday) are required.` };
+        return { valid: false, error: `Missing or invalid array for "${day}". All 6 weekdays (Monday to Saturday) are required.` };
       }
 
       for (let i = 0; i < obj[day].length; i++) {
@@ -147,7 +147,7 @@
     const enrolledList = Array.from(seenCourses.values());
     const enrolledJson = enrolledList.length > 0
       ? JSON.stringify(enrolledList, null, 2)
-      : '[] (No enrolled courses detected yet — extract course names directly as shown in the timetable)';
+      : '[] (No enrolled courses detected yet: extract course names directly as shown in the timetable)';
 
     return `# Weekly Timetable Deep-Analysis & Strict JSON Converter
 
@@ -235,7 +235,7 @@ Once verified, return ONLY a single \`\`\`json code block containing this exact 
 }
 \`\`\`
 Include every course appearing in the timetable inside "course_short_names" as "Full Course Name": "SHORT_NAME".
-(The above is an example structure only — extract the real timetable from the uploaded file.)`;
+(The above is an example structure only. Extract the real timetable from the uploaded file.)`;
   }
 
   function findMatchingRecord(records, courseName, loadType) {

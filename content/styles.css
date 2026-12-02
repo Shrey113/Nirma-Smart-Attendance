@@ -1448,7 +1448,7 @@ select[name*="length"] {
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif !important;
   color: #0f172a !important;
 }
 
@@ -1457,7 +1457,7 @@ select[name*="length"] {
   align-items: center !important;
   justify-content: space-between !important;
   padding: 16px 20px !important;
-  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%) !important;
+  background: #f8fafc !important;
   border-bottom: 1px solid #e2e8f0 !important;
   flex-shrink: 0 !important;
 }
@@ -1568,8 +1568,33 @@ select[name*="length"] {
   padding-left: 31px !important;
 }
 
+.nsa-cal-loading {
+  text-align: center !important;
+  padding: 32px 16px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+}
+
+.nsa-cal-import-section {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.nsa-cal-field-label {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+}
+
+#nsa-calendar-modal button:focus-visible,
+#nsa-calendar-modal textarea:focus-visible {
+  outline: 2px solid #2563eb !important;
+  outline-offset: 2px !important;
+}
+
 .nsa-cal-prompt-actions {
-  padding-left: 31px !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 8px !important;
@@ -1728,16 +1753,20 @@ select[name*="length"] {
 
   .nsa-cal-back-btn {
     display: inline-flex !important;
+    min-height: 44px !important;
+    padding: 8px 14px !important;
   }
 
   #nsa-calendar-close {
     display: none !important;
   }
 
-  .nsa-cal-step-desc,
-  .nsa-cal-prompt-actions,
-  .nsa-cal-textarea-wrap {
-    padding-left: 0 !important;
+  .nsa-batch-pill,
+  .nsa-tt-edit-btn,
+  .nsa-cal-copy-btn,
+  .nsa-cal-cancel-btn,
+  .nsa-cal-submit-btn {
+    min-height: 44px !important;
   }
 }
 
@@ -1764,7 +1793,7 @@ select[name*="length"] {
   align-items: center !important;
   gap: 5px !important;
   padding: 3px 9px !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
   background: #ecfdf5 !important;
   border: 1px solid #a7f3d0 !important;
   color: #047857 !important;
@@ -1774,7 +1803,7 @@ select[name*="length"] {
 
 .nsa-tt-branch-pill {
   padding: 3px 9px !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
   background: #eff6ff !important;
   border: 1px solid #bfdbfe !important;
   color: #1d4ed8 !important;
@@ -1823,7 +1852,7 @@ select[name*="length"] {
 
 .nsa-batch-pill {
   padding: 5px 12px !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
   border: 1px solid #cbd5e1 !important;
   background: #ffffff !important;
   color: #334155 !important;

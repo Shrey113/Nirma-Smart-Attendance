@@ -449,6 +449,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const showDashImportView = () => {
     const modalEl = document.getElementById('nsa-calendar-modal');
     if (modalEl) modalEl.classList.remove('nsa-cal-modal-wide');
+    const loadingView = document.getElementById('nsa-cal-loading-view');
     const importView = document.getElementById('nsa-cal-import-view');
     const ttView = document.getElementById('nsa-cal-timetable-view');
     const footerImport = document.getElementById('nsa-cal-footer-import');
@@ -456,6 +457,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const titleEl = document.getElementById('nsa-cal-title');
     const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
 
+    if (loadingView) loadingView.style.display = 'none';
     if (importView) importView.style.display = 'flex';
     if (ttView) ttView.style.display = 'none';
     if (footerImport) footerImport.style.display = 'flex';
@@ -469,6 +471,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (modalEl) modalEl.classList.add('nsa-cal-modal-wide');
     const ttUtils = window.TimetableUtils;
     const esc = ttUtils ? ttUtils.escapeHtml : (s => String(s || ''));
+    const loadingView = document.getElementById('nsa-cal-loading-view');
     const importView = document.getElementById('nsa-cal-import-view');
     const ttView = document.getElementById('nsa-cal-timetable-view');
     const footerImport = document.getElementById('nsa-cal-footer-import');
@@ -476,6 +479,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const titleEl = document.getElementById('nsa-cal-title');
     const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
 
+    if (loadingView) loadingView.style.display = 'none';
     if (importView) importView.style.display = 'none';
     if (ttView) ttView.style.display = 'flex';
     if (footerImport) footerImport.style.display = 'none';
@@ -589,6 +593,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         statusEl.textContent = '';
       }
 
+      const loadingView = document.getElementById('nsa-cal-loading-view');
+      const importView = document.getElementById('nsa-cal-import-view');
+      const ttView = document.getElementById('nsa-cal-timetable-view');
+      if (loadingView) loadingView.style.display = 'block';
+      if (importView) importView.style.display = 'none';
+      if (ttView) ttView.style.display = 'none';
+      calOverlay.classList.add('open');
+
       let saved = null;
       if (window.AttendanceStorage && typeof window.AttendanceStorage.getTimetable === 'function') {
         saved = await window.AttendanceStorage.getTimetable();
@@ -599,8 +611,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       } else {
         showDashImportView();
       }
-
-      calOverlay.classList.add('open');
     });
   }
 
@@ -609,6 +619,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (e.target === calOverlay) closeDashCalendar();
     });
   }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && calOverlay && calOverlay.classList.contains('open')) {
+      closeDashCalendar();
+    }
+  });
   if (calClose) calClose.addEventListener('click', closeDashCalendar);
   if (calBack) calBack.addEventListener('click', closeDashCalendar);
   if (calCancel) calCancel.addEventListener('click', closeDashCalendar);
