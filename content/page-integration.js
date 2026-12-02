@@ -776,94 +776,108 @@
         selectedBatch = 'ALL';
       }
 
-      const renderBatchPillsAndDays = (activeBatch, activeNameMode) => {
-        const pillsEl = document.getElementById('nsa-batch-pills');
-        const namePillsEl = document.getElementById('nsa-name-mode-pills');
-        const noteEl = document.getElementById('nsa-batch-preview-note');
+      const renderGridOnly = (activeBatch, activeNameMode) => {
         const daysEl = document.getElementById('nsa-tt-days-list');
+        if (!daysEl) return;
+        const recs = root.attendanceDetector ? root.attendanceDetector.records : [];
+        const target = root.attendanceCalculator ? root.attendanceCalculator.targetPercentage : 85;
+        daysEl.innerHTML = root.TimetableUtils
+          ? root.TimetableUtils.renderTimetableGridHTML(timetableData, activeBatch, {
+              nowDate: serverNow,
+              records: recs,
+              courseDetails: this.courseDetails || {},
+              target,
+              nameMode: activeNameMode,
+              calc: root.AttendanceCalculations
+            })
+          : '<div class="nsa-empty">Timetable renderer unavailable.</div>';
+        daysEl.classList.remove('nsa-tt-animate-in');
+        void daysEl.offsetWidth;
+        daysEl.classList.add('nsa-tt-animate-in');
+      };
 
-        if (pillsEl) {
-          const allOptions = ['ALL', ...batches];
-          if (batches.length > 3) {
-            pillsEl.classList.add('nsa-batch-select-mode');
-            pillsEl.innerHTML = `
-              <select id="nsa-batch-select" class="nsa-batch-select" aria-label="Select Practical Batch">
-                ${allOptions.map(b => `
-                  <option value="${this.escapeHtml(b)}" ${b === activeBatch ? 'selected' : ''}>
-                    ${b === 'ALL' ? 'All Batches' : this.escapeHtml(b)}
-                  </option>
-                `).join('')}
-              </select>
-            `;
-            const sel = document.getElementById('nsa-batch-select');
-            if (sel) {
-              sel.addEventListener('change', async (e) => {
-                const chosen = e.target.value || 'ALL';
-                if (root.AttendanceStorage && typeof root.AttendanceStorage.saveSelectedBatch === 'function') {
-                  await root.AttendanceStorage.saveSelectedBatch(chosen);
-                }
-                renderBatchPillsAndDays(chosen, activeNameMode);
-              });
-            }
-          } else {
-            pillsEl.classList.remove('nsa-batch-select-mode');
-            pillsEl.innerHTML = allOptions.map(b => `
-              <button type="button" class="nsa-batch-pill ${b === activeBatch ? 'active' : ''}" data-batch="${this.escapeHtml(b)}">
-                ${b === 'ALL' ? 'All Batches' : this.escapeHtml(b)}
-              </button>
-            `).join('');
-
-            pillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
-              btn.addEventListener('click', async () => {
-                const chosen = btn.getAttribute('data-batch') || 'ALL';
-                if (root.AttendanceStorage && typeof root.AttendanceStorage.saveSelectedBatch === 'function') {
-                  await root.AttendanceStorage.saveSelectedBatch(chosen);
-                }
-                renderBatchPillsAndDays(chosen, activeNameMode);
-              });
-            });
-          }
-        }
-
-        if (namePillsEl) {
-          namePillsEl.innerHTML = `
-            <button type="button" class="nsa-batch-pill ${activeNameMode === 'short' ? 'active' : ''}" data-namemode="short">Short</button>
-            <button type="button" class="nsa-batch-pill ${activeNameMode === 'full' ? 'active' : ''}" data-namemode="full">Full</button>
-          `;
-          namePillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
-            btn.addEventListener('click', async () => {
-              const chosenMode = btn.getAttribute('data-namemode') === 'full' ? 'full' : 'short';
-              if (root.AttendanceStorage && typeof root.AttendanceStorage.saveTimetableNameMode === 'function') {
-                await root.AttendanceStorage.saveTimetableNameMode(chosenMode);
-              }
-              renderBatchPillsAndDays(activeBatch, chosenMode);
-            });
-          });
-        }
-
-        if (noteEl) {
-          noteEl.textContent = activeBatch === 'ALL'
-            ? 'Showing all batches and common lectures'
-            : `Showing ${activeBatch} practicals/classes and common lectures`;
-        }
-
-        if (daysEl) {
-          const recs = root.attendanceDetector ? root.attendanceDetector.records : [];
-          const target = root.attendanceCalculator ? root.attendanceCalculator.targetPercentage : 85;
-          daysEl.innerHTML = root.TimetableUtils
-            ? root.TimetableUtils.renderTimetableGridHTML(timetableData, activeBatch, {
-                nowDate: serverNow,
-                records: recs,
-                courseDetails: this.courseDetails || {},
-                target,
-                nameMode: activeNameMode,
-                calc: root.AttendanceCalculations
-              })
-            : '<div class="nsa-empty">Timetable renderer unavailable.</div>';
+      const syncSegThumb = (container) => {
+        if (!container) return;
+        const thumb = container.querySelector('.nsa-seg-thumb');
+        const activeBtn = container.querySelector('.nsa-batch-pill.active');
+        if (thumb && activeBtn) {
+          thumb.style.width = `${activeBtn.offsetWidth}px`;
+          thumb.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
         }
       };
 
-      renderBatchPillsAndDays(selectedBatch, nameMode);
+      let currentBatch = selectedBatch;
+      let currentNameMode = nameMode;
+
+      const pillsEl = document.getElementById('nsa-batch-pills');
+      const namePillsEl = document.getElementById('nsa-name-mode-pills');
+
+      if (pillsEl) {
+        const allOptions = ['ALL', ...batches];
+        if (batches.length > 3) {
+          pillsEl.classList.add('nsa-batch-select-mode');
+          pillsEl.innerHTML = `
+            <select id="nsa-batch-select" class="nsa-batch-select" aria-label="Select Practical Batch">
+              ${allOptions.map(b => `
+                <option value="${this.escapeHtml(b)}" ${b === currentBatch ? 'selected' : ''}>
+                  ${b === 'ALL' ? 'All Batches' : this.escapeHtml(b)}
+                </option>
+              `).join('')}
+            </select>
+          `;
+          const sel = document.getElementById('nsa-batch-select');
+          if (sel) {
+            sel.addEventListener('change', async (e) => {
+              currentBatch = e.target.value || 'ALL';
+              if (root.AttendanceStorage && typeof root.AttendanceStorage.saveSelectedBatch === 'function') {
+                await root.AttendanceStorage.saveSelectedBatch(currentBatch);
+              }
+              renderGridOnly(currentBatch, currentNameMode);
+            });
+          }
+        } else {
+          pillsEl.classList.remove('nsa-batch-select-mode');
+          pillsEl.innerHTML = `<span class="nsa-seg-thumb" aria-hidden="true"></span>` + allOptions.map(b => `
+            <button type="button" class="nsa-batch-pill ${b === currentBatch ? 'active' : ''}" data-batch="${this.escapeHtml(b)}">
+              ${b === 'ALL' ? 'All Batches' : this.escapeHtml(b)}
+            </button>
+          `).join('');
+
+          pillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              currentBatch = btn.getAttribute('data-batch') || 'ALL';
+              pillsEl.querySelectorAll('.nsa-batch-pill').forEach(b => b.classList.toggle('active', b === btn));
+              syncSegThumb(pillsEl);
+              if (root.AttendanceStorage && typeof root.AttendanceStorage.saveSelectedBatch === 'function') {
+                await root.AttendanceStorage.saveSelectedBatch(currentBatch);
+              }
+              renderGridOnly(currentBatch, currentNameMode);
+            });
+          });
+          requestAnimationFrame(() => syncSegThumb(pillsEl));
+        }
+      }
+
+      if (namePillsEl) {
+        namePillsEl.innerHTML = `<span class="nsa-seg-thumb" aria-hidden="true"></span>` + `
+          <button type="button" class="nsa-batch-pill ${currentNameMode === 'short' ? 'active' : ''}" data-namemode="short">Short</button>
+          <button type="button" class="nsa-batch-pill ${currentNameMode === 'full' ? 'active' : ''}" data-namemode="full">Full</button>
+        `;
+        namePillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            currentNameMode = btn.getAttribute('data-namemode') === 'full' ? 'full' : 'short';
+            namePillsEl.querySelectorAll('.nsa-batch-pill').forEach(b => b.classList.toggle('active', b === btn));
+            syncSegThumb(namePillsEl);
+            if (root.AttendanceStorage && typeof root.AttendanceStorage.saveTimetableNameMode === 'function') {
+              await root.AttendanceStorage.saveTimetableNameMode(currentNameMode);
+            }
+            renderGridOnly(currentBatch, currentNameMode);
+          });
+        });
+        requestAnimationFrame(() => syncSegThumb(namePillsEl));
+      }
+
+      renderGridOnly(currentBatch, currentNameMode);
     }
 
     async openCalendarModal() {
@@ -881,14 +895,6 @@
         statusEl.textContent = '';
       }
 
-      const loadingView = document.getElementById('nsa-cal-loading-view');
-      const importView = document.getElementById('nsa-cal-import-view');
-      const ttView = document.getElementById('nsa-cal-timetable-view');
-      if (loadingView) loadingView.style.display = 'block';
-      if (importView) importView.style.display = 'none';
-      if (ttView) ttView.style.display = 'none';
-      overlay.classList.add('open');
-
       let saved = null;
       if (root.AttendanceStorage && typeof root.AttendanceStorage.getTimetable === 'function') {
         saved = await root.AttendanceStorage.getTimetable();
@@ -900,6 +906,8 @@
       } else {
         this.showImportView();
       }
+
+      overlay.classList.add('open');
     }
 
     closeCalendarModal() {

@@ -934,6 +934,34 @@ body {
   flex-direction: column;
   overflow: hidden;
   color: #0f172a;
+  transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: nsaCalPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes nsaCalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nsaGridFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nsa-tt-animate-in {
+  animation: nsaGridFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nsa-cal-header {
@@ -1014,14 +1042,23 @@ body {
   border-radius: 12px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
   padding: 14px;
-  display: none;
+  display: flex;
   flex-direction: column;
   gap: 14px;
   z-index: 20;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-6px) scale(0.97);
+  transform-origin: top right;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.18s;
 }
 
 .nsa-tt-config-menu.open {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
 }
 
 .nsa-tt-config-group {
@@ -1363,6 +1400,7 @@ body {
 }
 
 .nsa-batch-pills {
+  position: relative;
   display: flex;
   flex-wrap: nowrap;
   gap: 3px;
@@ -1372,7 +1410,22 @@ body {
   width: 100%;
 }
 
+.nsa-seg-thumb {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: calc(100% - 8px);
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 1px 1px rgba(15, 23, 42, 0.06);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
 .nsa-batch-pill {
+  position: relative;
+  z-index: 1;
   flex: 1;
   padding: 7px 12px;
   border-radius: 8px;
@@ -1384,7 +1437,7 @@ body {
   cursor: pointer;
   white-space: nowrap;
   text-align: center;
-  transition: all 0.15s ease;
+  transition: color 0.18s ease;
 }
 
 .nsa-batch-pill:hover {
@@ -1414,10 +1467,20 @@ body {
 }
 
 .nsa-batch-pill.active {
-  background: #ffffff;
+  background: transparent;
   color: #0f172a;
   font-weight: 700;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 1px 1px rgba(15, 23, 42, 0.06);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nsa-calendar-modal,
+  .nsa-tt-config-menu,
+  .nsa-seg-thumb,
+  .nsa-tt-animate-in {
+    transition: none;
+    animation: none;
+  }
 }
 
 .nsa-batch-preview-note {
