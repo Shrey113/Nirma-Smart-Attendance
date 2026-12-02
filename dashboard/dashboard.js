@@ -442,8 +442,40 @@ document.addEventListener('DOMContentLoaded', async () => {
   const calSubmitBtn = document.getElementById('nsa-calendar-submit-btn');
   const ttEditBtn = document.getElementById('nsa-tt-edit-btn');
 
+  let calCloseTimer = null;
   const closeDashCalendar = () => {
-    if (calOverlay) calOverlay.classList.remove('open');
+    const modalEl = document.getElementById('nsa-calendar-modal');
+    if (!calOverlay) return;
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion || !modalEl) {
+      calOverlay.classList.remove('nsa-visible', 'open');
+      return;
+    }
+
+    let dx = 0;
+    let dy = 0;
+    if (btnOpenDashCalendar && typeof btnOpenDashCalendar.getBoundingClientRect === 'function') {
+      const modalRect = modalEl.getBoundingClientRect();
+      const tRect = btnOpenDashCalendar.getBoundingClientRect();
+      if (tRect.width > 0 || tRect.height > 0) {
+        dx = (tRect.left + tRect.width / 2) - (modalRect.left + modalRect.width / 2);
+        dy = (tRect.top + tRect.height / 2) - (modalRect.top + modalRect.height / 2);
+      }
+    }
+
+    calOverlay.classList.remove('nsa-visible');
+    modalEl.style.transition = 'transform 0.34s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.28s ease';
+    modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.1)`;
+    modalEl.style.opacity = '0';
+
+    clearTimeout(calCloseTimer);
+    calCloseTimer = setTimeout(() => {
+      calOverlay.classList.remove('open');
+      modalEl.style.transition = '';
+      modalEl.style.transform = '';
+      modalEl.style.opacity = '';
+    }, 340);
   };
 
   const showDashImportView = () => {
@@ -628,9 +660,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (btnOpenDashCalendar && calOverlay) {
     btnOpenDashCalendar.addEventListener('click', async () => {
+      const modalEl = document.getElementById('nsa-calendar-modal');
       const preview = document.getElementById('nsa-cal-prompt-preview');
       const input = document.getElementById('nsa-calendar-json-input');
       const statusEl = document.getElementById('nsa-calendar-status');
+
+      clearTimeout(calCloseTimer);
+      btnOpenDashCalendar.classList.remove('nsa-mac-bounce');
+      void btnOpenDashCalendar.offsetWidth;
+      btnOpenDashCalendar.classList.add('nsa-mac-bounce');
 
       if (preview && window.TimetableUtils) {
         preview.textContent = window.TimetableUtils.buildPrompt(records);
@@ -651,7 +689,37 @@ document.addEventListener('DOMContentLoaded', async () => {
         showDashImportView();
       }
 
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       calOverlay.classList.add('open');
+
+      if (reducedMotion || !modalEl) {
+        calOverlay.classList.add('nsa-visible');
+        if (modalEl) {
+          modalEl.style.transform = '';
+          modalEl.style.opacity = '';
+        }
+        return;
+      }
+
+      modalEl.style.transition = 'none';
+      modalEl.style.opacity = '0';
+      modalEl.style.transform = 'scale(0.1)';
+      calOverlay.classList.remove('nsa-visible');
+
+      const modalRect = modalEl.getBoundingClientRect();
+      const tRect = btnOpenDashCalendar.getBoundingClientRect();
+      const dx = (tRect.left + tRect.width / 2) - (modalRect.left + modalRect.width / 2);
+      const dy = (tRect.top + tRect.height / 2) - (modalRect.top + modalRect.height / 2);
+
+      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.1)`;
+      void modalEl.offsetWidth;
+
+      requestAnimationFrame(() => {
+        calOverlay.classList.add('nsa-visible');
+        modalEl.style.transition = 'transform 0.4s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.35s ease, max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+        modalEl.style.transform = 'translate(0, 0) scale(1)';
+        modalEl.style.opacity = '1';
+      });
     });
   }
 

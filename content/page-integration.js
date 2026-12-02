@@ -439,8 +439,9 @@
         btnFloatingCalendar.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
+          const dockTrigger = document.getElementById('nsa-floating-trigger') || btnFloatingCalendar;
           this.closeFloatingPopup();
-          this.openCalendarModal();
+          this.openCalendarModal(dockTrigger);
         });
       }
 
@@ -880,12 +881,22 @@
       renderGridOnly(currentBatch, currentNameMode);
     }
 
-    async openCalendarModal() {
+    async openCalendarModal(triggerEl = null) {
       const overlay = document.getElementById('nsa-calendar-overlay');
+      const modalEl = document.getElementById('nsa-calendar-modal');
       const preview = document.getElementById('nsa-cal-prompt-preview');
       const input = document.getElementById('nsa-calendar-json-input');
       const statusEl = document.getElementById('nsa-calendar-status');
-      if (!overlay) return;
+      if (!overlay || !modalEl) return;
+
+      const anchorEl = triggerEl || document.getElementById('nsa-floating-trigger');
+      this.lastCalendarTriggerEl = anchorEl || null;
+
+      if (anchorEl) {
+        anchorEl.classList.remove('nsa-mac-bounce');
+        void anchorEl.offsetWidth;
+        anchorEl.classList.add('nsa-mac-bounce');
+      }
 
       if (preview) {
         preview.textContent = this.getTimetablePrompt();
@@ -907,12 +918,78 @@
         this.showImportView();
       }
 
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       overlay.classList.add('open');
+
+      if (reducedMotion) {
+        overlay.classList.add('nsa-visible');
+        modalEl.style.transform = '';
+        modalEl.style.opacity = '';
+        return;
+      }
+
+      modalEl.style.transition = 'none';
+      modalEl.style.opacity = '0';
+      modalEl.style.transform = 'scale(0.1)';
+      overlay.classList.remove('nsa-visible');
+
+      const modalRect = modalEl.getBoundingClientRect();
+      let dx = 0;
+      let dy = 0;
+      if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+        const tRect = anchorEl.getBoundingClientRect();
+        if (tRect.width > 0 || tRect.height > 0) {
+          dx = (tRect.left + tRect.width / 2) - (modalRect.left + modalRect.width / 2);
+          dy = (tRect.top + tRect.height / 2) - (modalRect.top + modalRect.height / 2);
+        }
+      }
+
+      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.1)`;
+      void modalEl.offsetWidth;
+
+      requestAnimationFrame(() => {
+        overlay.classList.add('nsa-visible');
+        modalEl.style.transition = 'transform 0.4s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.35s ease, max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+        modalEl.style.transform = 'translate(0, 0) scale(1)';
+        modalEl.style.opacity = '1';
+      });
     }
 
     closeCalendarModal() {
       const overlay = document.getElementById('nsa-calendar-overlay');
-      if (overlay) overlay.classList.remove('open');
+      const modalEl = document.getElementById('nsa-calendar-modal');
+      if (!overlay) return;
+
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion || !modalEl) {
+        overlay.classList.remove('nsa-visible', 'open');
+        return;
+      }
+
+      let dx = 0;
+      let dy = 0;
+      const anchorEl = this.lastCalendarTriggerEl;
+      if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+        const modalRect = modalEl.getBoundingClientRect();
+        const tRect = anchorEl.getBoundingClientRect();
+        if (tRect.width > 0 || tRect.height > 0) {
+          dx = (tRect.left + tRect.width / 2) - (modalRect.left + modalRect.width / 2);
+          dy = (tRect.top + tRect.height / 2) - (modalRect.top + modalRect.height / 2);
+        }
+      }
+
+      overlay.classList.remove('nsa-visible');
+      modalEl.style.transition = 'transform 0.34s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.28s ease';
+      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.1)`;
+      modalEl.style.opacity = '0';
+
+      clearTimeout(this._calCloseTimer);
+      this._calCloseTimer = setTimeout(() => {
+        overlay.classList.remove('open');
+        modalEl.style.transition = '';
+        modalEl.style.transform = '';
+        modalEl.style.opacity = '';
+      }, 340);
     }
 
     openFloatingPopup() {
