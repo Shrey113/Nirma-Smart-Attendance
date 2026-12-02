@@ -437,6 +437,7 @@
       // Immediate extraction & auto-expansion
       this.autoExpandTableLength();
       this.extractAttendance();
+      this.syncServerTime();
 
       // 1. Observer for dynamic table changes, sorting, and ASP.NET postbacks
       const targetNode = document.body || document.documentElement;
@@ -689,6 +690,10 @@
             });
 
             if (res.ok) {
+              const serverDateHdr = res.headers ? res.headers.get('date') : null;
+              if (serverDateHdr && root.AttendanceStorage && typeof root.AttendanceStorage.saveServerTimeOffset === 'function') {
+                await root.AttendanceStorage.saveServerTimeOffset(serverDateHdr);
+              }
               const html = await res.text();
               const doc = parser.parseFromString(html, 'text/html');
               const detailsPayload = this.parseDetailsFromDocument(doc);
@@ -710,6 +715,16 @@
       } finally {
         this.isSyncingDetails = false;
       }
+    }
+
+    async syncServerTime() {
+      try {
+        const res = await fetch(window.location.href, { method: 'HEAD', credentials: 'same-origin' });
+        const dateHdr = res.headers ? res.headers.get('date') : null;
+        if (dateHdr && root.AttendanceStorage && typeof root.AttendanceStorage.saveServerTimeOffset === 'function') {
+          await root.AttendanceStorage.saveServerTimeOffset(dateHdr);
+        }
+      } catch (e) {}
     }
 
     stopObserving() {

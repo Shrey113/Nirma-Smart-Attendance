@@ -484,8 +484,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (subEl) subEl.textContent = timetableData.timetable_title || 'Synced Class Schedule';
 
     let selectedBatch = 'ALL';
-    if (window.AttendanceStorage && typeof window.AttendanceStorage.getSelectedBatch === 'function') {
-      selectedBatch = await window.AttendanceStorage.getSelectedBatch();
+    let nameMode = 'short';
+    let serverNow = new Date();
+    if (window.AttendanceStorage) {
+      if (typeof window.AttendanceStorage.getSelectedBatch === 'function') {
+        selectedBatch = await window.AttendanceStorage.getSelectedBatch();
+      }
+      if (typeof window.AttendanceStorage.getTimetableNameMode === 'function') {
+        nameMode = await window.AttendanceStorage.getTimetableNameMode();
+      }
+      if (typeof window.AttendanceStorage.getServerNow === 'function') {
+        serverNow = await window.AttendanceStorage.getServerNow();
+      }
     }
 
     const metaEl = document.getElementById('nsa-tt-meta-info');
@@ -501,8 +511,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       selectedBatch = 'ALL';
     }
 
-    const renderBatchAndDays = (activeBatch) => {
+    const renderBatchAndDays = (activeBatch, activeNameMode) => {
       const pillsEl = document.getElementById('nsa-batch-pills');
+      const namePillsEl = document.getElementById('nsa-name-mode-pills');
       const noteEl = document.getElementById('nsa-batch-preview-note');
       const daysEl = document.getElementById('nsa-tt-days-list');
 
@@ -520,7 +531,23 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (window.AttendanceStorage && typeof window.AttendanceStorage.saveSelectedBatch === 'function') {
               await window.AttendanceStorage.saveSelectedBatch(chosen);
             }
-            renderBatchAndDays(chosen);
+            renderBatchAndDays(chosen, activeNameMode);
+          });
+        });
+      }
+
+      if (namePillsEl) {
+        namePillsEl.innerHTML = `
+          <button type="button" class="nsa-batch-pill ${activeNameMode === 'short' ? 'active' : ''}" data-namemode="short">Short</button>
+          <button type="button" class="nsa-batch-pill ${activeNameMode === 'full' ? 'active' : ''}" data-namemode="full">Full</button>
+        `;
+        namePillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const chosenMode = btn.getAttribute('data-namemode') === 'full' ? 'full' : 'short';
+            if (window.AttendanceStorage && typeof window.AttendanceStorage.saveTimetableNameMode === 'function') {
+              await window.AttendanceStorage.saveTimetableNameMode(chosenMode);
+            }
+            renderBatchAndDays(activeBatch, chosenMode);
           });
         });
       }
@@ -533,12 +560,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (daysEl) {
         daysEl.innerHTML = ttUtils
-          ? ttUtils.renderTimetableGridHTML(timetableData, activeBatch)
+          ? ttUtils.renderTimetableGridHTML(timetableData, activeBatch, {
+              nowDate: serverNow,
+              records,
+              courseDetails,
+              target: currentTarget,
+              nameMode: activeNameMode,
+              calc: window.AttendanceCalculations
+            })
           : '<div style="text-align:center; padding:24px; color:#64748b;">Timetable renderer unavailable.</div>';
       }
     };
 
-    renderBatchAndDays(selectedBatch);
+    renderBatchAndDays(selectedBatch, nameMode);
   };
 
   if (btnOpenDashCalendar && calOverlay) {

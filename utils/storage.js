@@ -18,7 +18,9 @@
     SETTINGS: 'nsa_settings',
     COURSE_DETAILS: 'nsa_course_details',
     TIMETABLE: 'nsa_timetable_json',
-    SELECTED_BATCH: 'nsa_selected_batch'
+    SELECTED_BATCH: 'nsa_selected_batch',
+    SERVER_TIME_OFFSET: 'nsa_server_time_offset',
+    TIMETABLE_NAME_MODE: 'nsa_timetable_name_mode'
   };
 
   const DEFAULT_SETTINGS = {
@@ -199,6 +201,60 @@
         return res[STORAGE_KEYS.SELECTED_BATCH] || 'ALL';
       }
       return localStorage.getItem(STORAGE_KEYS.SELECTED_BATCH) || 'ALL';
+    },
+
+    /**
+     * Save server-to-local time offset from Nirma MIS HTTP Date header
+     */
+    async saveServerTimeOffset(serverDateHeader) {
+      if (!serverDateHeader) return 0;
+      const serverMs = Date.parse(serverDateHeader);
+      if (isNaN(serverMs)) return 0;
+      const offsetMs = serverMs - Date.now();
+      if (isChromeStorageAvailable()) {
+        await chrome.storage.local.set({ [STORAGE_KEYS.SERVER_TIME_OFFSET]: offsetMs });
+      } else {
+        localStorage.setItem(STORAGE_KEYS.SERVER_TIME_OFFSET, String(offsetMs));
+      }
+      return offsetMs;
+    },
+
+    /**
+     * Get current Date adjusted by cached server time offset
+     */
+    async getServerNow() {
+      let offsetMs = 0;
+      if (isChromeStorageAvailable()) {
+        const res = await chrome.storage.local.get([STORAGE_KEYS.SERVER_TIME_OFFSET]);
+        offsetMs = Number(res[STORAGE_KEYS.SERVER_TIME_OFFSET]) || 0;
+      } else {
+        offsetMs = Number(localStorage.getItem(STORAGE_KEYS.SERVER_TIME_OFFSET)) || 0;
+      }
+      return new Date(Date.now() + offsetMs);
+    },
+
+    /**
+     * Save timetable display name mode ("short" | "full"), default "short"
+     */
+    async saveTimetableNameMode(mode) {
+      const val = mode === 'full' ? 'full' : 'short';
+      if (isChromeStorageAvailable()) {
+        await chrome.storage.local.set({ [STORAGE_KEYS.TIMETABLE_NAME_MODE]: val });
+      } else {
+        localStorage.setItem(STORAGE_KEYS.TIMETABLE_NAME_MODE, val);
+      }
+      return val;
+    },
+
+    /**
+     * Get timetable display name mode (default "short")
+     */
+    async getTimetableNameMode() {
+      if (isChromeStorageAvailable()) {
+        const res = await chrome.storage.local.get([STORAGE_KEYS.TIMETABLE_NAME_MODE]);
+        return res[STORAGE_KEYS.TIMETABLE_NAME_MODE] === 'full' ? 'full' : 'short';
+      }
+      return localStorage.getItem(STORAGE_KEYS.TIMETABLE_NAME_MODE) === 'full' ? 'full' : 'short';
     }
   };
 

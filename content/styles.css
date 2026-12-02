@@ -2014,8 +2014,21 @@ select[name*="length"] {
   font-size: 11px !important;
 }
 
+.nsa-tt-date-col {
+  width: 64px !important;
+}
+
 .nsa-tt-day-col {
-  width: 54px !important;
+  width: 50px !important;
+}
+
+.nsa-tt-date-cell {
+  font-weight: 600 !important;
+  color: #000000 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+  font-size: 11px !important;
 }
 
 .nsa-tt-day-cell {
@@ -2025,6 +2038,13 @@ select[name*="length"] {
   vertical-align: middle !important;
   font-size: 11.5px !important;
   height: 34px !important;
+}
+
+.nsa-tt-row-today .nsa-tt-date-cell,
+.nsa-tt-row-today .nsa-tt-day-cell {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  font-weight: 800 !important;
 }
 
 .nsa-tt-cell-empty,
@@ -2044,6 +2064,62 @@ select[name*="length"] {
   font-weight: 500 !important;
   color: #000000 !important;
   line-height: 1.3 !important;
+}
+
+.nsa-tt-slot-line.nsa-tt-slot-inline {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  flex-wrap: wrap !important;
+}
+
+.nsa-tt-slot-line.nsa-tt-slot-inline .nsa-tt-slot-stats {
+  margin-top: 0 !important;
+  justify-content: flex-start !important;
+}
+
+.nsa-tt-slot-stats {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  margin-top: 2px !important;
+}
+
+.nsa-tt-stat {
+  display: inline-block !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  padding: 1px 5px !important;
+  border-radius: 4px !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+}
+
+.nsa-tt-stat.safe {
+  color: #065f46 !important;
+  background: #ecfdf5 !important;
+  border: 1px solid #a7f3d0 !important;
+}
+
+.nsa-tt-stat.warn,
+.nsa-tt-stat.stale {
+  color: #92400e !important;
+  background: #fffbeb !important;
+  border: 1px solid #fde68a !important;
+}
+
+.nsa-tt-stat.danger {
+  color: #991b1b !important;
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+}
+
+.nsa-tt-stat.lab {
+  color: #be185d !important;
+  background: #fdf2f8 !important;
+  border: 1px solid #fbcfe8 !important;
 }
 
 .nsa-tt-slot-type {

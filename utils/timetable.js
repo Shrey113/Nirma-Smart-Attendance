@@ -72,6 +72,12 @@
       }
     }
 
+    if ('course_short_names' in obj && obj.course_short_names !== null) {
+      if (typeof obj.course_short_names !== 'object' || Array.isArray(obj.course_short_names)) {
+        return { valid: false, error: '"course_short_names" must be a JSON object mapping course names to short names.' };
+      }
+    }
+
     let totalSessions = 0;
     const detectedBatches = new Set();
 
@@ -153,6 +159,7 @@ Before extracting any session, inspect the entire timetable thoroughly:
 - Read the header metadata: institution, department, timetable title, branch, academic term, and academic year.
 - Read every column header (time slots) and row header (weekdays Monday to Saturday).
 - Pay close attention to cell spacing, merged cells (e.g., 2-hour practicals spanning two consecutive time columns), empty break/lunch columns (e.g. 1:30 PM - 2:25 PM), and short gaps between periods.
+- CRITICAL MERGED CELL CHECK: Make sure you do NOT make any mistake analyzing merged cells when counting start and end times. Check the left vertical border of the cell for the exact start column's start time, and check the right vertical border of the cell for the exact end column's end time (for example, if a cell spans both "4:30-5:25" and "5:25-6:20", its time MUST be "04:30 PM" to "06:20 PM", NOT "04:30 PM" to "05:25 PM").
 - Distinguish course names/abbreviations from faculty initials and classroom/lab numbers (e.g., W301, E1108A).
 - NEVER create classes inside empty cells or break/lunch periods, and NEVER omit any clearly visible class.
 
@@ -220,14 +227,77 @@ Once verified, return ONLY a single \`\`\`json code block containing this exact 
   "Wednesday": [],
   "Thursday": [],
   "Friday": [],
-  "Saturday": []
+  "Saturday": [],
+  "course_short_names": {
+    "Course Full Name": "CFN",
+    "Another Course": "AC"
+  }
 }
 \`\`\`
+Include every course appearing in the timetable inside "course_short_names" as "Full Course Name": "SHORT_NAME".
 (The above is an example structure only — extract the real timetable from the uploaded file.)`;
   }
 
-  function renderTimetableGridHTML(timetableData, activeBatch) {
+  function findMatchingRecord(records, courseName, loadType) {
+    if (!Array.isArray(records) || !courseName) return null;
+    const normCourse = String(courseName).trim().toLowerCase();
+    const normType = String(loadType || '').trim().toLowerCase();
+
+    let match = records.find(r =>
+      String(r.courseName || '').trim().toLowerCase() === normCourse &&
+      String(r.loadType || '').trim().toLowerCase() === normType
+    );
+    if (match) return match;
+
+    return records.find(r =>
+      String(r.courseName || '').trim().toLowerCase().includes(normCourse) &&
+      String(r.loadType || '').trim().toLowerCase() === normType
+    ) || null;
+  }
+
+  function resolveDisplayCourseName(fullName, timetableData, rec, nameMode) {
+    if (nameMode === 'full') return fullName;
+
+    const map = timetableData && timetableData.course_short_names;
+    if (map && typeof map === 'object') {
+      if (typeof map[fullName] === 'string' && map[fullName].trim()) {
+        return map[fullName].trim();
+      }
+      const normFull = String(fullName || '').trim().toLowerCase();
+      for (const [k, v] of Object.entries(map)) {
+        if (k.trim().toLowerCase() === normFull && typeof v === 'string' && v.trim()) {
+          return v.trim();
+        }
+        // Also support reverse mapping { "DS": "Data Structures" }
+        if (typeof v === 'string' && v.trim().toLowerCase() === normFull && k.trim()) {
+          return k.trim();
+        }
+      }
+    }
+
+    if (rec && rec.courseShortName && rec.courseShortName !== rec.courseCode) {
+      return rec.courseShortName;
+    }
+
+    return fullName;
+  }
+
+  function renderTimetableGridHTML(timetableData, activeBatch, options = {}) {
     if (!timetableData) return '';
+
+    const opts = (options instanceof Date) ? { nowDate: options } : (options || {});
+    const nowDate = opts.nowDate;
+    const records = Array.isArray(opts.records) ? opts.records : [];
+    const courseDetails = opts.courseDetails || {};
+    const target = Number(opts.target) || 85;
+    const nameMode = opts.nameMode === 'full' ? 'full' : 'short';
+    const calc = opts.calc || (typeof root !== 'undefined' ? root.AttendanceCalculations : null) || (typeof window !== 'undefined' ? window.AttendanceCalculations : null);
+
+    const refNow = (nowDate instanceof Date && !isNaN(nowDate.getTime())) ? nowDate : new Date();
+    const dayOfWeek = refNow.getDay(); // 0=Sun, 1=Mon, ... 6=Sat
+    const diffToMon = dayOfWeek === 0 ? 1 : (1 - dayOfWeek);
+    const mondayDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate() + diffToMon);
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     const dayLabels = {
       Monday: 'MON',
@@ -294,6 +364,7 @@ Once verified, return ONLY a single \`\`\`json code block containing this exact 
           <table class="nsa-tt-grid-table">
             <thead>
               <tr>
+                <th class="nsa-tt-date-col">Date</th>
                 <th class="nsa-tt-day-col">Day</th>
                 ${slots.map(sl => `<th>${escapeHtml(sl.label)}</th>`).join('')}
               </tr>
@@ -301,13 +372,21 @@ Once verified, return ONLY a single \`\`\`json code block containing this exact 
             <tbody>
     `;
 
-    WEEKDAYS.forEach(day => {
+    WEEKDAYS.forEach((day, dayIdx) => {
       const rawSessions = allSessionsByDay[day];
       const filtered = rawSessions.filter(s =>
         activeBatch === 'ALL' || s.batch === null || s.batch === undefined || s.batch === activeBatch
       );
 
-      html += `<tr><td class="nsa-tt-day-cell">${dayLabels[day] || day}</td>`;
+      const rowDate = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + dayIdx);
+      const dateLabel = `${String(rowDate.getDate()).padStart(2, '0')} ${monthNames[rowDate.getMonth()]}`;
+      const isToday = rowDate.getFullYear() === refNow.getFullYear() &&
+                      rowDate.getMonth() === refNow.getMonth() &&
+                      rowDate.getDate() === refNow.getDate();
+
+      html += `<tr class="${isToday ? 'nsa-tt-row-today' : ''}">
+        <td class="nsa-tt-date-cell">${escapeHtml(dateLabel)}</td>
+        <td class="nsa-tt-day-cell">${dayLabels[day] || day}</td>`;
 
       let colIdx = 0;
       while (colIdx < slots.length) {
@@ -336,9 +415,51 @@ Once verified, return ONLY a single \`\`\`json code block containing this exact 
         html += `<div class="nsa-tt-cell-stack">`;
         startingHere.forEach(s => {
           const hasBatch = s.batch !== null && s.batch !== undefined && String(s.batch).trim() !== '';
+          const rec = findMatchingRecord(records, s.course, s.type);
+          let metaHtml = '';
+
+          const isPrac = s.type === 'Practical';
+          const labTag = isPrac ? `<span class="nsa-tt-stat lab">Lab</span>` : '';
+
+          if (rec && calc) {
+            const p = Number(rec.present) || 0;
+            const t = Number(rec.total) || 0;
+            const pct = calc.calculatePercentage(p, t);
+            const isBelow = pct < target;
+            const safeLeaves = calc.calculateSafeBunks(p, t, target);
+            const reqClasses = calc.calculateRequiredClasses(p, t, target);
+
+            let leaveTag = '';
+            if (isBelow) {
+              leaveTag = `<span class="nsa-tt-stat danger">Need +${reqClasses}</span>`;
+            } else if (safeLeaves > 0) {
+              leaveTag = `<span class="nsa-tt-stat safe">${safeLeaves} leave${safeLeaves !== 1 ? 's' : ''} safe</span>`;
+            } else {
+              leaveTag = `<span class="nsa-tt-stat warn">0 leaves safe</span>`;
+            }
+
+            let staleTag = '';
+            const details = courseDetails[rec.id];
+            if (details && details.latestSessionTimestamp) {
+              const diffMs = Math.max(0, refNow.getTime() - Number(details.latestSessionTimestamp));
+              if (diffMs > 5 * 24 * 60 * 60 * 1000) {
+                const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                staleTag = `<span class="nsa-tt-stat stale" title="Last recorded session was ${diffDays} days ago (${escapeHtml(details.latestSessionDate || '')})">Last update ${diffDays}d ago</span>`;
+              }
+            }
+
+            metaHtml = `<div class="nsa-tt-slot-stats">${labTag}${leaveTag}${staleTag}</div>`;
+          } else if (labTag) {
+            metaHtml = `<div class="nsa-tt-slot-stats">${labTag}</div>`;
+          }
+
+          const displayCourse = resolveDisplayCourseName(s.course, timetableData, rec, nameMode);
+          const isShortInline = nameMode === 'short' && displayCourse !== s.course;
+
           html += `
-            <div class="nsa-tt-slot-line">
-              ${escapeHtml(s.course)}${hasBatch ? ` <strong>(${escapeHtml(s.batch)})</strong>` : ''}
+            <div class="nsa-tt-slot-line ${isShortInline ? 'nsa-tt-slot-inline' : ''}" title="${escapeHtml(s.course)}">
+              <div class="nsa-tt-slot-name">${escapeHtml(displayCourse)}${hasBatch ? ` <strong>(${escapeHtml(s.batch)})</strong>` : ''}</div>
+              ${metaHtml}
             </div>
           `;
         });

@@ -1445,8 +1445,21 @@ body {
   font-size: 11px;
 }
 
+.nsa-tt-date-col {
+  width: 64px;
+}
+
 .nsa-tt-day-col {
-  width: 54px;
+  width: 50px;
+}
+
+.nsa-tt-date-cell {
+  font-weight: 600;
+  color: #000000;
+  text-align: center;
+  vertical-align: middle !important;
+  white-space: nowrap;
+  font-size: 11px;
 }
 
 .nsa-tt-day-cell {
@@ -1456,6 +1469,13 @@ body {
   vertical-align: middle !important;
   font-size: 11.5px;
   height: 34px;
+}
+
+.nsa-tt-row-today .nsa-tt-date-cell,
+.nsa-tt-row-today .nsa-tt-day-cell {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  font-weight: 800 !important;
 }
 
 .nsa-tt-cell-empty,
@@ -1475,6 +1495,62 @@ body {
   font-weight: 500;
   color: #000000;
   line-height: 1.3;
+}
+
+.nsa-tt-slot-line.nsa-tt-slot-inline {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.nsa-tt-slot-line.nsa-tt-slot-inline .nsa-tt-slot-stats {
+  margin-top: 0;
+  justify-content: flex-start;
+}
+
+.nsa-tt-slot-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.nsa-tt-stat {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.nsa-tt-stat.safe {
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+}
+
+.nsa-tt-stat.warn,
+.nsa-tt-stat.stale {
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.nsa-tt-stat.danger {
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.nsa-tt-stat.lab {
+  color: #be185d;
+  background: #fdf2f8;
+  border: 1px solid #fbcfe8;
 }
 
 .nsa-tt-slot-type {

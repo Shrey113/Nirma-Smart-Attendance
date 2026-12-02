@@ -303,6 +303,10 @@
                       <span class="nsa-batch-label">Batch:</span>
                       <div class="nsa-batch-pills" id="nsa-batch-pills"></div>
                     </div>
+                    <div class="nsa-batch-inline">
+                      <span class="nsa-batch-label">Name:</span>
+                      <div class="nsa-batch-pills" id="nsa-name-mode-pills"></div>
+                    </div>
                   </div>
                   <button id="nsa-tt-edit-btn" type="button" class="nsa-tt-edit-btn">Edit / Re-import JSON</button>
                 </div>
@@ -697,8 +701,18 @@
       if (subEl) subEl.textContent = timetableData.timetable_title || 'Synced Class Schedule';
 
       let selectedBatch = 'ALL';
-      if (root.AttendanceStorage && typeof root.AttendanceStorage.getSelectedBatch === 'function') {
-        selectedBatch = await root.AttendanceStorage.getSelectedBatch();
+      let nameMode = 'short';
+      let serverNow = new Date();
+      if (root.AttendanceStorage) {
+        if (typeof root.AttendanceStorage.getSelectedBatch === 'function') {
+          selectedBatch = await root.AttendanceStorage.getSelectedBatch();
+        }
+        if (typeof root.AttendanceStorage.getTimetableNameMode === 'function') {
+          nameMode = await root.AttendanceStorage.getTimetableNameMode();
+        }
+        if (typeof root.AttendanceStorage.getServerNow === 'function') {
+          serverNow = await root.AttendanceStorage.getServerNow();
+        }
       }
 
       const metaEl = document.getElementById('nsa-tt-meta-info');
@@ -714,8 +728,9 @@
         selectedBatch = 'ALL';
       }
 
-      const renderBatchPillsAndDays = (activeBatch) => {
+      const renderBatchPillsAndDays = (activeBatch, activeNameMode) => {
         const pillsEl = document.getElementById('nsa-batch-pills');
+        const namePillsEl = document.getElementById('nsa-name-mode-pills');
         const noteEl = document.getElementById('nsa-batch-preview-note');
         const daysEl = document.getElementById('nsa-tt-days-list');
 
@@ -733,7 +748,23 @@
               if (root.AttendanceStorage && typeof root.AttendanceStorage.saveSelectedBatch === 'function') {
                 await root.AttendanceStorage.saveSelectedBatch(chosen);
               }
-              renderBatchPillsAndDays(chosen);
+              renderBatchPillsAndDays(chosen, activeNameMode);
+            });
+          });
+        }
+
+        if (namePillsEl) {
+          namePillsEl.innerHTML = `
+            <button type="button" class="nsa-batch-pill ${activeNameMode === 'short' ? 'active' : ''}" data-namemode="short">Short</button>
+            <button type="button" class="nsa-batch-pill ${activeNameMode === 'full' ? 'active' : ''}" data-namemode="full">Full</button>
+          `;
+          namePillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const chosenMode = btn.getAttribute('data-namemode') === 'full' ? 'full' : 'short';
+              if (root.AttendanceStorage && typeof root.AttendanceStorage.saveTimetableNameMode === 'function') {
+                await root.AttendanceStorage.saveTimetableNameMode(chosenMode);
+              }
+              renderBatchPillsAndDays(activeBatch, chosenMode);
             });
           });
         }
@@ -745,13 +776,22 @@
         }
 
         if (daysEl) {
+          const recs = root.attendanceDetector ? root.attendanceDetector.records : [];
+          const target = root.attendanceCalculator ? root.attendanceCalculator.targetPercentage : 85;
           daysEl.innerHTML = root.TimetableUtils
-            ? root.TimetableUtils.renderTimetableGridHTML(timetableData, activeBatch)
+            ? root.TimetableUtils.renderTimetableGridHTML(timetableData, activeBatch, {
+                nowDate: serverNow,
+                records: recs,
+                courseDetails: this.courseDetails || {},
+                target,
+                nameMode: activeNameMode,
+                calc: root.AttendanceCalculations
+              })
             : '<div class="nsa-empty">Timetable renderer unavailable.</div>';
         }
       };
 
-      renderBatchPillsAndDays(selectedBatch);
+      renderBatchPillsAndDays(selectedBatch, nameMode);
     }
 
     async openCalendarModal() {
