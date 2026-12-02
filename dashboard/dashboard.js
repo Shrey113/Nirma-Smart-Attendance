@@ -136,6 +136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       chrome.tabs.query({ url: '*://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx*' }, (tabs) => {
         if (tabs && tabs.length > 0) {
           chrome.tabs.sendMessage(tabs[0].id, { action: 'GET_ATTENDANCE_DATA' }, (res) => {
+            if (chrome.runtime.lastError) return;
             if (res && res.records && res.records.length > 0) {
               records = res.records;
               renderDashboard();
@@ -427,4 +428,228 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     updateRowSimulatorUI(id);
   });
+
+  // =========================================================================
+  // Full-Page Open Calendar Modal (Timetable Import & Dynamic Batch Viewer)
+  // =========================================================================
+  const btnOpenDashCalendar = document.getElementById('btnOpenDashCalendar');
+  const calOverlay = document.getElementById('nsa-calendar-overlay');
+  const calClose = document.getElementById('nsa-calendar-close');
+  const calBack = document.getElementById('nsa-calendar-back');
+  const calCancel = document.getElementById('nsa-calendar-cancel');
+  const calDone = document.getElementById('nsa-calendar-done-btn');
+  const calCopyBtn = document.getElementById('nsa-copy-prompt-btn');
+  const calSubmitBtn = document.getElementById('nsa-calendar-submit-btn');
+  const ttEditBtn = document.getElementById('nsa-tt-edit-btn');
+
+  const closeDashCalendar = () => {
+    if (calOverlay) calOverlay.classList.remove('open');
+  };
+
+  const showDashImportView = () => {
+    const modalEl = document.getElementById('nsa-calendar-modal');
+    if (modalEl) modalEl.classList.remove('nsa-cal-modal-wide');
+    const importView = document.getElementById('nsa-cal-import-view');
+    const ttView = document.getElementById('nsa-cal-timetable-view');
+    const footerImport = document.getElementById('nsa-cal-footer-import');
+    const footerView = document.getElementById('nsa-cal-footer-view');
+    const titleEl = document.getElementById('nsa-cal-title');
+    const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
+
+    if (importView) importView.style.display = 'flex';
+    if (ttView) ttView.style.display = 'none';
+    if (footerImport) footerImport.style.display = 'flex';
+    if (footerView) footerView.style.display = 'none';
+    if (titleEl) titleEl.textContent = 'Sync Weekly Timetable';
+    if (subEl) subEl.textContent = 'Import your schedule using ChatGPT JSON';
+  };
+
+  const showDashTimetableView = async (timetableData) => {
+    const modalEl = document.getElementById('nsa-calendar-modal');
+    if (modalEl) modalEl.classList.add('nsa-cal-modal-wide');
+    const ttUtils = window.TimetableUtils;
+    const esc = ttUtils ? ttUtils.escapeHtml : (s => String(s || ''));
+    const importView = document.getElementById('nsa-cal-import-view');
+    const ttView = document.getElementById('nsa-cal-timetable-view');
+    const footerImport = document.getElementById('nsa-cal-footer-import');
+    const footerView = document.getElementById('nsa-cal-footer-view');
+    const titleEl = document.getElementById('nsa-cal-title');
+    const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
+
+    if (importView) importView.style.display = 'none';
+    if (ttView) ttView.style.display = 'flex';
+    if (footerImport) footerImport.style.display = 'none';
+    if (footerView) footerView.style.display = 'flex';
+    if (titleEl) titleEl.textContent = 'Weekly Timetable';
+    if (subEl) subEl.textContent = timetableData.timetable_title || 'Synced Class Schedule';
+
+    let selectedBatch = 'ALL';
+    if (window.AttendanceStorage && typeof window.AttendanceStorage.getSelectedBatch === 'function') {
+      selectedBatch = await window.AttendanceStorage.getSelectedBatch();
+    }
+
+    const metaEl = document.getElementById('nsa-tt-meta-info');
+    if (metaEl) {
+      metaEl.innerHTML = `
+        <span class="nsa-tt-synced-pill">Synced</span>
+        ${timetableData.branch ? `<span class="nsa-tt-branch-pill">${esc(timetableData.branch)}</span>` : ''}
+      `;
+    }
+
+    const batches = Array.isArray(timetableData.available_batches) ? timetableData.available_batches : [];
+    if (selectedBatch !== 'ALL' && !batches.includes(selectedBatch)) {
+      selectedBatch = 'ALL';
+    }
+
+    const renderBatchAndDays = (activeBatch) => {
+      const pillsEl = document.getElementById('nsa-batch-pills');
+      const noteEl = document.getElementById('nsa-batch-preview-note');
+      const daysEl = document.getElementById('nsa-tt-days-list');
+
+      if (pillsEl) {
+        const allOptions = ['ALL', ...batches];
+        pillsEl.innerHTML = allOptions.map(b => `
+          <button type="button" class="nsa-batch-pill ${b === activeBatch ? 'active' : ''}" data-batch="${esc(b)}">
+            ${b === 'ALL' ? 'All Batches' : esc(b)}
+          </button>
+        `).join('');
+
+        pillsEl.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const chosen = btn.getAttribute('data-batch') || 'ALL';
+            if (window.AttendanceStorage && typeof window.AttendanceStorage.saveSelectedBatch === 'function') {
+              await window.AttendanceStorage.saveSelectedBatch(chosen);
+            }
+            renderBatchAndDays(chosen);
+          });
+        });
+      }
+
+      if (noteEl) {
+        noteEl.textContent = activeBatch === 'ALL'
+          ? 'Showing all batches and common lectures'
+          : `Showing ${activeBatch} practicals/classes and common lectures`;
+      }
+
+      if (daysEl) {
+        daysEl.innerHTML = ttUtils
+          ? ttUtils.renderTimetableGridHTML(timetableData, activeBatch)
+          : '<div style="text-align:center; padding:24px; color:#64748b;">Timetable renderer unavailable.</div>';
+      }
+    };
+
+    renderBatchAndDays(selectedBatch);
+  };
+
+  if (btnOpenDashCalendar && calOverlay) {
+    btnOpenDashCalendar.addEventListener('click', async () => {
+      const preview = document.getElementById('nsa-cal-prompt-preview');
+      const input = document.getElementById('nsa-calendar-json-input');
+      const statusEl = document.getElementById('nsa-calendar-status');
+
+      if (preview && window.TimetableUtils) {
+        preview.textContent = window.TimetableUtils.buildPrompt(records);
+      }
+      if (statusEl) {
+        statusEl.className = 'nsa-cal-status';
+        statusEl.textContent = '';
+      }
+
+      let saved = null;
+      if (window.AttendanceStorage && typeof window.AttendanceStorage.getTimetable === 'function') {
+        saved = await window.AttendanceStorage.getTimetable();
+      }
+      if (saved && saved.data) {
+        if (input) input.value = JSON.stringify(saved.data, null, 2);
+        await showDashTimetableView(saved.data);
+      } else {
+        showDashImportView();
+      }
+
+      calOverlay.classList.add('open');
+    });
+  }
+
+  if (calOverlay) {
+    calOverlay.addEventListener('click', (e) => {
+      if (e.target === calOverlay) closeDashCalendar();
+    });
+  }
+  if (calClose) calClose.addEventListener('click', closeDashCalendar);
+  if (calBack) calBack.addEventListener('click', closeDashCalendar);
+  if (calCancel) calCancel.addEventListener('click', closeDashCalendar);
+  if (calDone) calDone.addEventListener('click', closeDashCalendar);
+  if (ttEditBtn) ttEditBtn.addEventListener('click', showDashImportView);
+
+  if (calCopyBtn) {
+    calCopyBtn.addEventListener('click', async () => {
+      const promptText = window.TimetableUtils ? window.TimetableUtils.buildPrompt(records) : '';
+      try {
+        await navigator.clipboard.writeText(promptText);
+      } catch (err) {
+        const ta = document.createElement('textarea');
+        ta.value = promptText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      calCopyBtn.classList.add('copied');
+      calCopyBtn.lastChild.textContent = ' Prompt Copied!';
+      setTimeout(() => {
+        calCopyBtn.classList.remove('copied');
+        calCopyBtn.lastChild.textContent = ' Click to Copy Prompt';
+      }, 2200);
+    });
+  }
+
+  if (calSubmitBtn) {
+    calSubmitBtn.addEventListener('click', async () => {
+      const input = document.getElementById('nsa-calendar-json-input');
+      const statusEl = document.getElementById('nsa-calendar-status');
+      const ttUtils = window.TimetableUtils;
+      if (!input || !statusEl || !ttUtils) return;
+
+      const raw = input.value.trim();
+      if (!raw) {
+        statusEl.className = 'nsa-cal-status error';
+        statusEl.textContent = 'Please paste the JSON timetable generated by ChatGPT.';
+        return;
+      }
+
+      const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      if (!cleaned.startsWith('{') && !cleaned.startsWith('[')) {
+        statusEl.className = 'nsa-cal-status clarification';
+        statusEl.innerHTML = `<strong>Clarification Required:</strong> The AI asked a question instead of returning JSON. Reply to this in ChatGPT, then paste the final JSON here:<br><br><span style="color:#78350f;">${ttUtils.escapeHtml(raw)}</span>`;
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (parseErr) {
+        statusEl.className = 'nsa-cal-status error';
+        statusEl.textContent = `Invalid JSON syntax: ${parseErr.message}`;
+        return;
+      }
+
+      const validation = ttUtils.validateTimetableSchema(parsed);
+      if (!validation.valid) {
+        statusEl.className = 'nsa-cal-status error';
+        statusEl.textContent = `Timetable validation failed: ${validation.error}`;
+        return;
+      }
+
+      if (window.AttendanceStorage && typeof window.AttendanceStorage.saveTimetable === 'function') {
+        await window.AttendanceStorage.saveTimetable(parsed);
+      }
+
+      statusEl.className = 'nsa-cal-status success';
+      statusEl.textContent = `Timetable validated and saved! (${validation.totalSessions} sessions across 6 weekdays)`;
+
+      setTimeout(() => {
+        showDashTimetableView(parsed);
+      }, 450);
+    });
+  }
 });

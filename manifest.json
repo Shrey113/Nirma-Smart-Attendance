@@ -36,6 +36,7 @@
       "js": [
         "utils/calculations.js",
         "utils/storage.js",
+        "utils/timetable.js",
         "content/attendance-detector.js",
         "content/attendance-calculator.js",
         "content/page-integration.js"

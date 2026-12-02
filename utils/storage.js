@@ -16,7 +16,9 @@
     ATTENDANCE_CACHE: 'nsa_attendance_cache',
     LAST_UPDATED: 'nsa_last_updated',
     SETTINGS: 'nsa_settings',
-    COURSE_DETAILS: 'nsa_course_details'
+    COURSE_DETAILS: 'nsa_course_details',
+    TIMETABLE: 'nsa_timetable_json',
+    SELECTED_BATCH: 'nsa_selected_batch'
   };
 
   const DEFAULT_SETTINGS = {
@@ -145,6 +147,58 @@
       }
       const raw = localStorage.getItem(STORAGE_KEYS.COURSE_DETAILS);
       return raw ? JSON.parse(raw) : {};
+    },
+
+    /**
+     * Save parsed weekly timetable JSON
+     */
+    async saveTimetable(timetableObj) {
+      const payload = {
+        data: timetableObj,
+        updatedAt: new Date().toISOString()
+      };
+      if (isChromeStorageAvailable()) {
+        await chrome.storage.local.set({ [STORAGE_KEYS.TIMETABLE]: payload });
+      } else {
+        localStorage.setItem(STORAGE_KEYS.TIMETABLE, JSON.stringify(payload));
+      }
+      return payload;
+    },
+
+    /**
+     * Get saved weekly timetable JSON
+     */
+    async getTimetable() {
+      if (isChromeStorageAvailable()) {
+        const res = await chrome.storage.local.get([STORAGE_KEYS.TIMETABLE]);
+        return res[STORAGE_KEYS.TIMETABLE] || null;
+      }
+      const raw = localStorage.getItem(STORAGE_KEYS.TIMETABLE);
+      return raw ? JSON.parse(raw) : null;
+    },
+
+    /**
+     * Save selected practical batch preference (e.g. "ALL", "A1", "A2")
+     */
+    async saveSelectedBatch(batch) {
+      const val = String(batch || 'ALL');
+      if (isChromeStorageAvailable()) {
+        await chrome.storage.local.set({ [STORAGE_KEYS.SELECTED_BATCH]: val });
+      } else {
+        localStorage.setItem(STORAGE_KEYS.SELECTED_BATCH, val);
+      }
+      return val;
+    },
+
+    /**
+     * Get selected practical batch preference (default: "ALL")
+     */
+    async getSelectedBatch() {
+      if (isChromeStorageAvailable()) {
+        const res = await chrome.storage.local.get([STORAGE_KEYS.SELECTED_BATCH]);
+        return res[STORAGE_KEYS.SELECTED_BATCH] || 'ALL';
+      }
+      return localStorage.getItem(STORAGE_KEYS.SELECTED_BATCH) || 'ALL';
     }
   };
 

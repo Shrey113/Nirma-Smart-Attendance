@@ -1,225 +1,235 @@
-# Project: Nirma Smart Attendance – Chrome Extension
+Exactly! I recommend changing the architecture slightly. **The AI should never ask which batch the student belongs to.** It should extract every batch from the timetable, and your application's UI should let the student switch between A1, A2, A3 whenever they want.
 
-Act as a senior Chrome Extension developer and UI/UX engineer.
+This is much better because the AI generates the timetable only once. Batch selection becomes a frontend feature, not an AI conversation.
 
-Build a production-quality Chrome Extension called **Nirma Smart Attendance** using Chrome Manifest V3.
+## **1. Improved JSON structure**
 
-## 1. Main Objective
+Add `available_batches` and `selected_batch` to the JSON.
 
-Create an intelligent attendance calculator for the Nirma University student portal.
+Example:
 
-**Target Page Scope:**
-The extension must be active **ONLY** on the specific attendance page:
-`https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx` (and match pattern `https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx*`). On any other website, page, or portal URL, the extension must remain completely inactive.
+```
+{
+  "timetable_title": "Classwise Time Table (ODD Term 2026-27)",
+  "institution": "Nirma University",
+  "branch": "1MCAA",
+  "available_batches": ["A1", "A2", "A3"],
+  "selected_batch": "ALL",
+  "Monday": [
+    {
+      "course": "Web Technology",
+      "type": "Practical",
+      "batch": "A2",
+      "start": "11:40",
+      "end": "13:30"
+    },
+    {
+      "course": "Object Oriented Programming",
+      "type": "Practical",
+      "batch": "A1",
+      "start": "11:40",
+      "end": "13:30"
+    },
+    {
+      "course": "Operating System",
+      "type": "Lecture",
+      "batch": null,
+      "start": "14:25",
+      "end": "15:20"
+    }
+  ],
+  "Tuesday": [],
+  "Wednesday": [],
+  "Thursday": [],
+  "Friday": [],
+  "Saturday": []
+}
+```
 
-The extension must automatically detect attendance information from the currently opened attendance page and calculate future attendance scenarios without requiring manual data entry.
+`selected_batch` is an application setting. The AI should always initialize it to `"ALL"`. The frontend can change it without generating new JSON.
 
-The student should be able to see what happens if they:
-- Miss 1 upcoming class.
-- Miss 2, 3, 4 or more classes.
-- Attend the next 1, 2, 3 or more classes.
+## **2. How your UI should work**
 
-All calculations must update instantly.
+I recommend a batch selector directly above the timetable.
 
-## 2. Automatic Attendance Detection
+**Weekly Timetable**
 
-Read attendance information directly from the currently visible Nirma University attendance page (`https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx`).
+Synced
 
-Extract:
-- Course Code
-- Course Name
-- Course Short Name
-- Load Type (Lecture / Practical)
-- Present Sessions
-- Absent Sessions
-- Total Sessions
-- Present Percentage
-- Absent Percentage
+SELECT PRACTICAL BATCH
 
-Important:
-- Detect subjects automatically.
-- Handle multiple rows for the same subject.
-- Keep Lecture and Practical attendance separate.
-- Do not combine Lecture and Practical records.
-- Recalculate percentages using actual present and total session counts.
-- Do not depend only on the displayed percentage.
-- Support dynamically loaded tables and page updates.
-- Use MutationObserver where necessary.
-- Avoid duplicate records when the page updates.
+AllA1A2A3
 
-If attendance data cannot be detected, display a clear message instead of showing incorrect calculations.
+Preview filter: Showing all batches and common lectures
 
-## 3. What-If Attendance Calculator
+**Monday**
 
-For every subject and load type, provide two independent controls:
+All batches
 
-**Scenario A – What if I miss classes?**
-- 1 additional absence
-- 2 additional absences
-- 3 additional absences
-- Custom number of absences
+**Web Technology**
 
-Formula:
+11:40 – 13:30
 
-New Percentage = Present Sessions / (Total Sessions + Additional Absences) × 100
+A2
 
-**Scenario B – What if I attend classes?**
-- Attend 1 additional class
-- Attend 2 additional classes
-- Attend 3 additional classes
-- Custom number of attended classes
+**Object Oriented Programming**
 
-Formula:
+11:40 – 13:30
 
-New Percentage = (Present Sessions + Additional Attended Classes) / (Total Sessions + Additional Attended Classes) × 100
+A1
 
-Display the current and projected percentages side by side.
+**Operating System**
 
-## 4. Attendance Target Calculator
+14:25 – 15:20
 
-Provide selectable attendance targets:
-- 75%
-- 80%
-- 85%
-- 90%
+Common
 
-Calculate:
-- Maximum additional classes the student can miss while maintaining the target.
-- Number of consecutive classes required to attend to reach the target.
-- Whether the student is currently below the selected target.
+Interactive example: change A1, A2, A3 to see how the timetable filters.
 
-Never show misleading safe-absence values.
+Expected behaviour:
 
-## 5. UI/UX Design
+- **ALL:** Show all classes from every batch.
+- **A1:** Show A1 classes and common lectures.
+- **A2:** Show A2 classes and common lectures.
+- **A3:** Show A3 classes and common lectures.
 
-Create a modern, minimal and professional interface.
+The filter should work locally in JavaScript without another AI request.
 
-Design principles:
-- Clean white/light theme.
-- Rounded cards.
-- Subtle borders and shadows.
-- Clear typography.
-- Minimal colors.
-- Green for safe attendance.
-- Orange for warning.
-- Red for below-target attendance.
-- Responsive design.
-- Smooth but subtle animations.
+## **3. Updated instructions to add to your AI prompt**
 
-Do not clutter the original Nirma University website.
+Add this section to your existing prompt. It is particularly important because it prevents the exact question shown in your screenshot.
 
-### Integration with the attendance page
+# 11. AUTOMATIC BATCH DETECTION AND FRONTEND BATCH SELECTION
 
-Keep the original attendance table unchanged.
+CRITICAL: NEVER ASK THE USER WHICH PRACTICAL BATCH THEY BELONG TO.
 
-Inject UI elements **strictly and exclusively** when the user is on `https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx`.
-Add only:
-- A small Smart Attendance floating button.
-- A compact calculator action beside each subject's Details button, if it can be added without breaking the layout.
-- A clean slide-out panel or modal for projections.
+The application must support multiple practical batches dynamically.
 
-The extension must not replace or redesign the university portal.
+The AI must extract ALL batches visible in the uploaded timetable, not just one student's batch.
 
-### Extension Popup
+For example:
 
-Create a polished popup with context-aware states:
-- **Active State** (when current tab is `https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx`):
-  - Overall attendance summary.
-  - Total subjects detected.
-  - Subjects below the selected target.
-  - Subject-wise attendance overview.
-  - Quick access to the What-If Calculator.
-- **Inactive State** (when on any other URL or domain):
-  - Clear message indicating the extension is inactive.
-  - Direct prompt and one-click button to navigate to `https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx`.
+- A1
+- A2
+- A3
 
-## 6. Technical Architecture
+These are examples only. Batch names must always be detected dynamically.
+
+## A. Automatic Batch Detection
+
+1. Inspect the entire timetable.
+2. Identify every unique batch identifier.
+3. Extract all batch-specific classes.
+4. Preserve the correct batch for every individual class.
+5. Never discard classes belonging to other batches.
+6. Never ask the user to select A1, A2 or A3.
+7. Never generate separate JSON responses for different batches.
+
+## B. Common Classes
+
+Some lectures may apply to all batches.
 
 Use:
-- Chrome Extension Manifest V3.
-- HTML, CSS and JavaScript or TypeScript.
-- Scope and URL Rules:
-  - `content_scripts.matches` strictly configured to: `["https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx*"]`.
-  - Content scripts must NEVER inject or execute on any other pages or domains.
-  - Host permissions restricted strictly to `https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx*`.
-- Content Scripts for attendance detection and UI injection.
-- Background Service Worker where necessary (to manage page-action states or tab URL checks).
-- Chrome Storage API for user preferences.
-- MutationObserver for dynamic page updates.
 
-Keep the project modular.
+- "batch": "A1" for an A1-specific class.
+- "batch": "A2" for an A2-specific class.
+- "batch": "A3" for an A3-specific class.
+- "batch": null for a clearly common class that applies to all batches.
 
-Suggested structure:
+Do not treat an unreadable or missing batch as a common class.
 
-nirma-smart-attendance/
-  manifest.json
-  background/
-    service-worker.js
-  content/
-    attendance-detector.js
-    attendance-calculator.js
-    page-integration.js
-  popup/
-    popup.html
-    popup.css
-    popup.js
-  dashboard/
-    dashboard.html
-    dashboard.css
-    dashboard.js
-  assets/
-    icons/
-  utils/
-    calculations.js
-    storage.js
+If the batch cannot be determined, ask for clarification only if it is essential.
 
-You may improve this structure if needed.
+## C. Dynamic Batch Options
 
-## 7. Security and Privacy
+Add this property to the root JSON:
 
-- Restrict extension execution strictly to `https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx`.
-- Do not collect student passwords.
-- Do not store login credentials.
-- Do not send attendance information to external servers.
-- Do not interfere with university login sessions.
-- Process attendance locally inside the browser.
-- Use minimum required extension permissions.
-- Do not bypass authentication or access restricted APIs.
+"available_batches": ["A1", "A2", "A3"]
 
-## 8. Error Handling
+Rules:
 
-Handle:
-- Active tab is not `https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx` (show inactive guidance UI).
-- Attendance page not opened.
-- User not logged in.
-- Attendance table not found.
-- Missing or invalid session counts.
-- Duplicate attendance rows.
-- Page navigation and refresh.
-- Dynamic table changes.
+- Automatically extract unique batch identifiers.
+- Do not hardcode batch names.
+- Do not include duplicate batch names.
+- Sort batch identifiers consistently.
+- If no batches exist, return an empty array.
 
-Show understandable messages instead of errors.
+## D. Selected Batch
 
-## 9. Development Instructions
+Add:
 
-Before implementation:
+"selected_batch": "ALL"
 
-1. Inspect the actual Nirma University attendance page structure at `https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx`.
-2. Identify its table selectors and DOM structure.
-3. Understand how Lecture and Practical rows are represented.
-4. Design a reliable attendance extraction system.
-5. Implement the calculator independently and test its formulas.
-6. Integrate the UI without disturbing the original website.
+IMPORTANT:
 
-Do not invent DOM selectors before inspecting the page.
+- Always initialize this to "ALL".
+- Never ask the user to select a batch during extraction.
+- Never restrict JSON generation to one batch.
+- The frontend controls the selected batch.
+- Changing the selected batch must not require another AI request.
 
-Build the complete working extension, not just a UI prototype.
+## E. Frontend Filtering Compatibility
 
-Provide:
-- Complete source code.
-- Manifest configuration.
-- Installation instructions.
-- Testing instructions.
-- A README.md.
+The JSON must contain every extracted class.
 
-The final result should feel like a polished commercial Chrome Extension, not a basic student project.
+The application will filter the classes using JavaScript:
+
+- ALL: Display all batch-specific classes and common classes.
+- A1: Display A1 classes and common classes.
+- A2: Display A2 classes and common classes.
+- A3: Display A3 classes and common classes.
+
+The AI must not perform this filtering during JSON generation.
+
+## F. Batch Selector UI Requirements
+
+The application should dynamically create a batch selector using the "available_batches" array.
+
+Requirements:
+
+- Include an "All Batches" option.
+- Generate one option for every detected batch.
+- Do not hardcode A1, A2 or A3 in frontend code.
+- Changing the selected option immediately updates the timetable.
+- Preserve the selection during normal timetable viewing.
+- Use the same original JSON as the data source.
+- Common classes must remain visible for every selected batch.
+
+## G. Critical Restrictions
+
+NEVER:
+
+- Ask which batch the user belongs to.
+- Generate only one batch's timetable.
+- Remove other batches' sessions.
+- Guess the student's assigned batch.
+- Generate separate AI responses for A1, A2 and A3.
+- Assume that every class without a visible batch is common.
+
+The application, not the AI conversation, is responsible for batch selection.
+
+The final JSON must always contain the complete timetable for all detected batches.
+
+## **4. Recommended final application architecture**
+
+**Timetable Image / PDF**
+
+Uploaded by student
+
+**AI Extraction Engine**
+
+Extracts every course, batch, time and metadata
+
+**Complete JSON**
+
+All batches + common classes + metadata
+
+**JavaScript Batch Filter**
+
+Filters locally without calling AI again
+
+**Final Interactive Timetable**
+
+Student can switch batches anytime
+
+**My recommendation:** Keep one complete master timetable in your database. Store the selected batch separately as a user preference. This will make your timetable system scalable to different universities, branches and any number of practical batches without changing the AI prompt or frontend logic.

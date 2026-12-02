@@ -155,6 +155,7 @@
       const colMap = {
         courseCode: -1,
         courseName: -1,
+        courseShortName: -1,
         loadType: -1,
         present: -1,
         absent: -1,
@@ -197,8 +198,12 @@
           else if (colMap.courseCode === -1 && (txt.includes('course code') || txt.includes('subject code') || txt === 'code')) {
             colMap.courseCode = idx;
           }
+          // Course Short Name
+          else if (colMap.courseShortName === -1 && (txt.includes('short name') || txt.includes('short_name') || txt === 'short' || txt.includes('abbr'))) {
+            colMap.courseShortName = idx;
+          }
           // Course Name
-          else if (colMap.courseName === -1 && (txt.includes('course name') || txt.includes('subject name') || txt.includes('course title') || txt === 'course' || txt === 'subject' || txt.includes('paper'))) {
+          else if (colMap.courseName === -1 && (txt.includes('course name') || txt.includes('subject name') || txt.includes('course title') || txt === 'course' || txt === 'subject' || txt === 'paper')) {
             colMap.courseName = idx;
           }
           // Details / Action
@@ -279,13 +284,17 @@
             return;
           }
 
-          // Extract Course Code and Course Name
+          // Extract Course Code, Short Name, and Course Name
           let courseCode = '';
           let courseName = '';
+          let courseShortName = '';
           let loadTypeRaw = '';
 
           if (colMap.courseCode !== -1 && cells[colMap.courseCode]) {
             courseCode = this.cleanCell(cells[colMap.courseCode].textContent);
+          }
+          if (colMap.courseShortName !== -1 && cells[colMap.courseShortName]) {
+            courseShortName = this.cleanCell(cells[colMap.courseShortName].textContent);
           }
           if (colMap.courseName !== -1 && cells[colMap.courseName]) {
             courseName = this.cleanCell(cells[colMap.courseName].textContent);
@@ -363,7 +372,7 @@
             id: stableId,
             courseCode: finalCode,
             courseName: finalName,
-            courseShortName: finalCode.toUpperCase(),
+            courseShortName: courseShortName || finalCode.toUpperCase(),
             loadType: loadType,
             present: present,
             absent: absent,

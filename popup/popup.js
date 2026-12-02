@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const btnOpenAttendancePage = document.getElementById('btnOpenAttendancePage');
   const btnOpenCachedDashboard = document.getElementById('btnOpenCachedDashboard');
   const cachedOptionBox = document.getElementById('cachedOptionBox');
+  const btnOpenCalendar = document.getElementById('btnOpenCalendar');
   const btnOpenFullDashboard = document.getElementById('btnOpenFullDashboard');
   const subjectScrollList = document.getElementById('subjectScrollList');
   const targetButtons = document.querySelectorAll('.nsa-target-btn');
@@ -34,6 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if (activeTabId) {
         chrome.tabs.sendMessage(activeTabId, { action: 'SET_TARGET', target: currentTarget }, () => {
+          void chrome.runtime.lastError;
           fetchAndRenderAttendance(activeTabId);
         });
       }
@@ -98,6 +100,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     inactiveState.style.display = 'none';
     activeState.style.display = 'flex';
     if (popupFooter) popupFooter.style.display = 'flex';
+
+    if (btnOpenCalendar) {
+      btnOpenCalendar.addEventListener('click', () => {
+        if (activeTabId) {
+          chrome.tabs.sendMessage(activeTabId, { action: 'OPEN_CALENDAR_MODAL' }, () => {
+            void chrome.runtime.lastError;
+            window.close();
+          });
+        }
+      });
+    }
 
     if (btnOpenFullDashboard) {
       btnOpenFullDashboard.addEventListener('click', () => {
@@ -277,8 +290,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       card.addEventListener('click', () => {
         const id = card.getAttribute('data-subject-id');
         if (activeTabId) {
-          chrome.tabs.sendMessage(activeTabId, { action: 'OPEN_DRAWER', focusSubjectId: id });
-          window.close();
+          chrome.tabs.sendMessage(activeTabId, { action: 'OPEN_DRAWER', focusSubjectId: id }, () => {
+            void chrome.runtime.lastError;
+            window.close();
+          });
         }
       });
     });
