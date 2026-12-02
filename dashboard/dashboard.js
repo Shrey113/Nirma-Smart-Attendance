@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let currentTarget = 85;
   let records = [];
+  let courseDetails = {};
   let currentTab = 'all';
   let searchQuery = '';
   let rowSimulations = {}; // { [id]: { miss: 0, attend: 0 } }
@@ -29,14 +30,90 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  let hasAutoSyncedDetails = false;
+
   // Load attendance data
   await loadAttendanceData();
+
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'local' && (changes.nsa_course_details || changes.nsa_attendance_cache)) {
+        loadAttendanceData();
+      }
+    });
+  }
+
+  const btnSyncDates = document.getElementById('btnSyncDates');
+  const btnHeaderSyncDates = document.getElementById('btnHeaderSyncDates');
+  if (btnSyncDates) {
+    btnSyncDates.addEventListener('click', () => syncAllCourseDates(false));
+  }
+  if (btnHeaderSyncDates) {
+    btnHeaderSyncDates.addEventListener('click', () => syncAllCourseDates(false));
+  }
 
   const btnRefreshDashboard = document.getElementById('btnRefreshDashboard');
   if (btnRefreshDashboard) {
     btnRefreshDashboard.addEventListener('click', async () => {
       await loadAttendanceData();
     });
+  }
+
+  function syncAllCourseDates(isAuto = false) {
+    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.tabs.query) return;
+
+    const setSyncLabel = (text, disabled = false) => {
+      if (btnSyncDates) {
+        btnSyncDates.disabled = disabled;
+        btnSyncDates.lastChild.textContent = ` ${text}`;
+      }
+      if (btnHeaderSyncDates) {
+        btnHeaderSyncDates.disabled = disabled;
+        btnHeaderSyncDates.classList.toggle('nsa-spinning', disabled);
+      }
+    };
+
+    chrome.tabs.query({ url: '*://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx*' }, (tabs) => {
+      if (!tabs || tabs.length === 0) {
+        if (!isAuto) {
+          setSyncLabel('Open MIS tab first', false);
+          setTimeout(() => setSyncLabel('Sync Dates', false), 2500);
+        }
+        return;
+      }
+
+      setSyncLabel('Syncing dates...', true);
+      chrome.tabs.sendMessage(tabs[0].id, { action: 'SYNC_ALL_DETAILS' }, async (res) => {
+        if (chrome.runtime.lastError || !res) {
+          setSyncLabel(isAuto ? 'Sync Dates' : 'Reload MIS tab', false);
+          if (!isAuto) setTimeout(() => setSyncLabel('Sync Dates', false), 2500);
+          return;
+        }
+
+        if (res.success) {
+          if (window.AttendanceStorage && typeof window.AttendanceStorage.getCourseDetails === 'function') {
+            courseDetails = await window.AttendanceStorage.getCourseDetails();
+          }
+          renderTableRows();
+          setSyncLabel(`Synced (${res.syncedCount}/${res.totalCount})`, false);
+          setTimeout(() => setSyncLabel('Sync Dates', false), 3000);
+        } else {
+          setSyncLabel(res.reason === 'NO_MAIN_TABLE' ? 'Go to MIS table' : 'Sync Dates', false);
+          setTimeout(() => setSyncLabel('Sync Dates', false), 3000);
+        }
+      });
+    });
+  }
+
+  function formatTimeAgo(timestampMs) {
+    const diffMs = Math.max(0, Date.now() - Number(timestampMs));
+    const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+
+    if (days === 0 && hours === 0) return 'Just now';
+    if (days === 0) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    return `${days} day${days === 1 ? '' : 's'}${hours > 0 ? `, ${hours} hr${hours === 1 ? '' : 's'}` : ''} ago`;
   }
 
   async function loadAttendanceData() {
@@ -48,6 +125,9 @@ document.addEventListener('DOMContentLoaded', async () => {
           const dt = new Date(cache.lastUpdated);
           document.getElementById('footerTimestamp').textContent = `Last synchronized: ${dt.toLocaleDateString()} ${dt.toLocaleTimeString()}`;
         }
+      }
+      if (typeof window.AttendanceStorage.getCourseDetails === 'function') {
+        courseDetails = await window.AttendanceStorage.getCourseDetails();
       }
     }
 
@@ -66,6 +146,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     renderDashboard();
+
+    if (!hasAutoSyncedDetails && records.length > 0) {
+      const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+      const needsSync = records.some(r => {
+        const id = r.id || `${r.courseCode}_${r.loadType}`;
+        const d = courseDetails[id];
+        if (!d || !d.latestSessionTimestamp || !d.syncedAt) return true;
+        const syncedTime = new Date(d.syncedAt).getTime();
+        return isNaN(syncedTime) || (Date.now() - syncedTime) > SIX_HOURS_MS;
+      });
+      if (needsSync) {
+        hasAutoSyncedDetails = true;
+        syncAllCourseDates(true);
+      }
+    }
   }
 
   // Filter Tabs
@@ -131,7 +226,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!calc || !records || records.length === 0) {
       attendanceTableBody.innerHTML = `
         <tr>
-          <td colspan="9" class="nsa-table-empty">
+          <td colspan="10" class="nsa-table-empty">
             No attendance records found. Open the Nirma Student Attendance Report page to sync data.
           </td>
         </tr>
@@ -152,7 +247,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       // Search filter
       if (searchQuery) {
-        const text = `${r.courseName} ${r.courseCode} ${r.loadType}`.toLowerCase();
+        const text = `${r.courseName} ${r.loadType}`.toLowerCase();
         if (!text.includes(searchQuery)) return false;
       }
 
@@ -162,7 +257,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (filtered.length === 0) {
       attendanceTableBody.innerHTML = `
         <tr>
-          <td colspan="9" class="nsa-table-empty">
+          <td colspan="10" class="nsa-table-empty">
             No courses match the active filter or search query.
           </td>
         </tr>
@@ -190,6 +285,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       const isBelow = projPct < currentTarget;
 
       const typeTag = r.loadType === 'Practical' ? 'nsa-tag-prac' : 'nsa-tag-lec';
+      const details = courseDetails[id];
+      const lastUpdateHtml = (details && details.latestSessionTimestamp)
+        ? `<span class="nsa-last-update-text" title="Latest session: ${details.latestSessionDate}">${formatTimeAgo(details.latestSessionTimestamp)}</span>`
+        : `<span style="font-size: 11.5px; color: #94a3b8; white-space: nowrap;" title="Keep Nirma MIS main attendance tab open and click refresh">Not synced</span>`;
+
+      let staleWarningHtml = '';
+      if (details && details.latestSessionTimestamp) {
+        const diffMs = Math.max(0, Date.now() - Number(details.latestSessionTimestamp));
+        const fiveDaysMs = 5 * 24 * 60 * 60 * 1000;
+        if (diffMs > fiveDaysMs) {
+          const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+          staleWarningHtml = `
+            <span class="nsa-badge nsa-badge-warning" style="margin-top: 5px; font-size: 11px; padding: 3px 8px;" title="Last recorded session was ${formatTimeAgo(details.latestSessionTimestamp)} (${details.latestSessionDate})">
+              <span class="nsa-dot nsa-dot-warning"></span>Last update ${diffDays} days ago
+            </span>
+          `;
+        }
+      }
 
       rowsHtml += `
         <tr data-row-id="${id}">
@@ -208,15 +321,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             </span>
           </td>
           <td>
-            ${basePct >= currentTarget ? `
-              <span class="nsa-badge nsa-badge-safe" title="Can miss ${safeBunks} classes">
-                <span class="nsa-dot nsa-dot-safe"></span>${safeBunks} Leave${safeBunks !== 1 ? 's' : ''} Safe
-              </span>
-            ` : `
-              <span class="nsa-badge nsa-badge-danger" title="Attend ${reqClasses} consecutive classes">
-                <span class="nsa-dot nsa-dot-danger"></span>Need +${reqClasses}
-              </span>
-            `}
+            <div style="display: flex; flex-direction: column; align-items: flex-start;">
+              ${basePct >= currentTarget ? `
+                <span class="nsa-badge nsa-badge-safe" title="Can miss ${safeBunks} classes">
+                  <span class="nsa-dot nsa-dot-safe"></span>${safeBunks} Leave${safeBunks !== 1 ? 's' : ''} Safe
+                </span>
+              ` : `
+                <span class="nsa-badge nsa-badge-danger" title="Attend ${reqClasses} consecutive classes">
+                  <span class="nsa-dot nsa-dot-danger"></span>Need +${reqClasses}
+                </span>
+              `}
+              ${staleWarningHtml}
+            </div>
           </td>
           <td>
             <div class="nsa-stepper-inline">
@@ -243,6 +359,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 (${diff >= 0 ? '+' : ''}${diff}%)
               </span>
             </div>
+          </td>
+          <td>
+            ${lastUpdateHtml}
           </td>
         </tr>
       `;

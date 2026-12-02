@@ -14,8 +14,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const targetButtons = document.querySelectorAll('.nsa-target-btn');
 
   let currentTarget = 85;
+  let courseDetails = {};
   if (window.AttendanceStorage) {
     currentTarget = await window.AttendanceStorage.getTargetPercentage();
+    if (typeof window.AttendanceStorage.getCourseDetails === 'function') {
+      courseDetails = await window.AttendanceStorage.getCourseDetails();
+    }
   }
 
   // Synchronize target toggle buttons
@@ -209,6 +213,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       const ifAttend2 = calc ? calc.calculatePercentage(p + 2, t + 2) : 0;
 
       const typeBadge = rec.loadType === 'Practical' ? 'nsa-type-prac' : 'nsa-type-lec';
+      const details = (courseDetails || {})[rec.id];
+      let staleTagHtml = '';
+      if (details && details.latestSessionTimestamp) {
+        const diffMs = Math.max(0, Date.now() - Number(details.latestSessionTimestamp));
+        if (diffMs > 5 * 24 * 60 * 60 * 1000) {
+          const staleDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+          staleTagHtml = `
+            <span class="nsa-card-badge nsa-badge-warning" style="margin-top: 3px;" title="Attendance data hasn't been updated in ${staleDays} days">
+              <span class="nsa-dot nsa-dot-warning"></span>Last update ${staleDays}d ago
+            </span>
+          `;
+        }
+      }
 
       // Professional, clean status badge
       let statusTagHtml = '';
@@ -248,6 +265,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               ${pct}%
             </span>
             ${statusTagHtml}
+            ${staleTagHtml}
           </div>
         </div>
       `;

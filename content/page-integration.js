@@ -26,6 +26,8 @@
       root.pageIntegration = this;
       this.selectedSubjectId = null;
       this.simState = {}; // { [subjectId]: { miss: 0, attend: 0 } }
+      this.courseDetails = {};
+      this.hasAutoSyncedDetails = false;
       this.isDrawerOpen = false;
       this.drawerRenderedOnce = false;
       this.isFloatingPopupOpen = false;
@@ -35,6 +37,20 @@
     async init() {
       if (root.attendanceCalculator) {
         await root.attendanceCalculator.init();
+      }
+
+      if (root.AttendanceStorage && typeof root.AttendanceStorage.getCourseDetails === 'function') {
+        this.courseDetails = await root.AttendanceStorage.getCourseDetails();
+      }
+
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+        chrome.storage.onChanged.addListener((changes, areaName) => {
+          if (areaName === 'local' && changes.nsa_course_details) {
+            this.courseDetails = changes.nsa_course_details.newValue || {};
+            if (this.isFloatingPopupOpen) this.renderFloatingPopupList();
+            if (this.isDrawerOpen) this.renderDrawerContent();
+          }
+        });
       }
 
       if (root.attendanceDetector) {
@@ -514,6 +530,19 @@
         }
 
         const typeBadge = rec.loadType === 'Practical' ? 'nsa-type-prac' : 'nsa-type-lec';
+        const details = (this.courseDetails || {})[rec.id];
+        let staleTagHtml = '';
+        if (details && details.latestSessionTimestamp) {
+          const diffMs = Math.max(0, Date.now() - Number(details.latestSessionTimestamp));
+          if (diffMs > 5 * 24 * 60 * 60 * 1000) {
+            const staleDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            staleTagHtml = `
+              <span class="nsa-card-badge nsa-badge-warning" style="margin-top: 3px;" title="Attendance data hasn't been updated in ${staleDays} days">
+                <span class="nsa-dot nsa-dot-warning"></span>Last update ${staleDays}d ago
+              </span>
+            `;
+          }
+        }
 
         html += `
           <div class="nsa-card" data-fsubject-id="${rec.id || ''}" title="Click to view detailed leave simulator for ${rec.courseName}">
@@ -531,6 +560,7 @@
                 ${pct}%
               </span>
               ${statusTagHtml}
+              ${staleTagHtml}
             </div>
           </div>
         `;
@@ -556,6 +586,19 @@
       this.updateSubjectDropdown(records);
       if (this.isFloatingPopupOpen) {
         this.renderFloatingPopupContent();
+      }
+      if (!this.hasAutoSyncedDetails && records && records.length > 0 && root.attendanceDetector && typeof root.attendanceDetector.syncAllCourseDetails === 'function') {
+        const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+        const needsSync = records.some(r => {
+          const d = (this.courseDetails || {})[r.id];
+          if (!d || !d.latestSessionTimestamp || !d.syncedAt) return true;
+          const syncedTime = new Date(d.syncedAt).getTime();
+          return isNaN(syncedTime) || (Date.now() - syncedTime) > SIX_HOURS_MS;
+        });
+        if (needsSync) {
+          this.hasAutoSyncedDetails = true;
+          root.attendanceDetector.syncAllCourseDetails();
+        }
       }
       // ONLY re-render drawer if drawer is open AND not yet rendered
       if (this.isDrawerOpen && !this.drawerRenderedOnce) {
@@ -710,6 +753,20 @@
         });
 
         const typeClass = rec.loadType === 'Practical' ? 'nsa-type-practical' : 'nsa-type-lecture';
+        const details = (this.courseDetails || {})[rec.id];
+        let drawerStaleWarningHtml = '';
+        if (details && details.latestSessionTimestamp) {
+          const diffMs = Math.max(0, Date.now() - Number(details.latestSessionTimestamp));
+          if (diffMs > 5 * 24 * 60 * 60 * 1000) {
+            const staleDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            drawerStaleWarningHtml = `
+              <div class="nsa-stale-warning-note">
+                <span class="nsa-dot nsa-dot-warning"></span>
+                <span><strong>Note:</strong> Attendance data hasn't been updated in the last <strong>${staleDays} days</strong> (since ${details.latestSessionDate}).</span>
+              </div>
+            `;
+          }
+        }
 
         content.innerHTML = `
           <div class="nsa-single-view">
@@ -755,6 +812,7 @@
                   You are exactly on the ${target}% boundary. Any missed class will push you below target.
                 `)}
               </div>
+              ${drawerStaleWarningHtml}
             </div>
 
             <!-- 3. What Happens If You Take Leaves? (Detailed Grid) -->
@@ -875,6 +933,17 @@
             this.renderDrawerContent();
           }
           sendResponse({ success: true, target: request.target });
+          return true;
+        }
+
+        if (request.action === 'SYNC_ALL_DETAILS') {
+          if (!root.attendanceDetector || typeof root.attendanceDetector.syncAllCourseDetails !== 'function') {
+            sendResponse({ success: false, message: 'Detector not ready' });
+            return true;
+          }
+          root.attendanceDetector.syncAllCourseDetails()
+            .then(result => sendResponse(result))
+            .catch(err => sendResponse({ success: false, message: err && err.message ? err.message : 'Sync failed' }));
           return true;
         }
       });

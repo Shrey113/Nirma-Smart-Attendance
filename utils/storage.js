@@ -15,7 +15,8 @@
     TARGET_PERCENTAGE: 'nsa_target_percentage',
     ATTENDANCE_CACHE: 'nsa_attendance_cache',
     LAST_UPDATED: 'nsa_last_updated',
-    SETTINGS: 'nsa_settings'
+    SETTINGS: 'nsa_settings',
+    COURSE_DETAILS: 'nsa_course_details'
   };
 
   const DEFAULT_SETTINGS = {
@@ -117,6 +118,33 @@
         localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(merged));
       }
       return merged;
+    },
+
+    /**
+     * Save parsed Details view metadata for a specific course
+     */
+    async saveCourseDetails(subjectId, details) {
+      if (!subjectId || !details) return {};
+      const current = await this.getCourseDetails();
+      current[subjectId] = details;
+      if (isChromeStorageAvailable()) {
+        await chrome.storage.local.set({ [STORAGE_KEYS.COURSE_DETAILS]: current });
+      } else {
+        localStorage.setItem(STORAGE_KEYS.COURSE_DETAILS, JSON.stringify(current));
+      }
+      return current;
+    },
+
+    /**
+     * Get all saved per-course Details metadata
+     */
+    async getCourseDetails() {
+      if (isChromeStorageAvailable()) {
+        const res = await chrome.storage.local.get([STORAGE_KEYS.COURSE_DETAILS]);
+        return res[STORAGE_KEYS.COURSE_DETAILS] || {};
+      }
+      const raw = localStorage.getItem(STORAGE_KEYS.COURSE_DETAILS);
+      return raw ? JSON.parse(raw) : {};
     }
   };
 

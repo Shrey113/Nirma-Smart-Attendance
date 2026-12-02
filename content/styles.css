@@ -538,6 +538,25 @@
   opacity: 0.9;
 }
 
+.nsa-stale-warning-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.nsa-stale-warning-note .nsa-dot-warning {
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
 /* Scenario Grid (What if you take leaves?) */
 .nsa-section-card {
   background: #ffffff;

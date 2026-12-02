@@ -14,11 +14,17 @@
     constructor() {
       this.records = [];
       this.accumulatedRecords = new Map();
+      this.rowPostbacks = new Map();
+      this.isSyncingDetails = false;
       this.hasAutoExpandedLength = false;
       this.observers = [];
       this.onDataDetectedCallbacks = [];
       this.lastDataSignature = '';
       this.hasExtractedOnce = false;
+      this.pendingDetailsCourseId = null;
+      try {
+        this.pendingDetailsCourseId = sessionStorage.getItem('nsa_pending_details_id') || null;
+      } catch (e) {}
       console.log('[NSA] AttendanceDetector initialized on:', window.location.href);
     }
 
@@ -346,6 +352,12 @@
 
           // Generate stable semantic ID invariant to table sorting, filtering, and reordering
           const stableId = 'course_' + (finalCode + '_' + loadType).toLowerCase().replace(/[^a-z0-9]/g, '_');
+          row.dataset.nsaSubjectId = stableId;
+
+          const postback = this.extractPostbackFromRow(row);
+          if (postback) {
+            this.rowPostbacks.set(stableId, postback);
+          }
 
           const record = {
             id: stableId,
@@ -370,6 +382,11 @@
       // Automatically expand "Show: 10" dropdown to show all courses on desktop & mobile
       if (!this.hasAutoExpandedLength) {
         this.autoExpandTableLength();
+      }
+
+      // If we are on the "Details" sub-view (Session Date / Is Present ?), parse and save it
+      if (detected.length === 0) {
+        this.extractDetails();
       }
 
       // Accumulate across paginated pages (merging by stable ID so courses on page 2+ are never lost)
@@ -445,9 +462,26 @@
         this.observers.push(observer);
       }
 
-      // 2. Intercept table sort and pagination clicks (page numbers, next/prev, DataTables, ASP.NET postbacks)
+      // 2. Intercept table sort, pagination, and "Details" button clicks
       document.addEventListener('click', (e) => {
-        const isHeaderOrSortOrPage = e.target.closest('th, thead, .sorting, [class*="sort"], a[href*="Sort"], a[href*="__doPostBack"], .paginate_button, .pagination, [class*="page"], a[data-dt-idx]');
+        const target = e.target;
+        if (target && !target.closest('.nsa-inline-btn')) {
+          const row = target.closest('tr');
+          const clickable = target.closest('a, button, input[type="button"], input[type="submit"], span, div');
+          const label = clickable ? (clickable.textContent || clickable.value || '').trim().toLowerCase() : '';
+          if (row && label === 'details') {
+            const btnInfo = row.querySelector('.nsa-inline-btn[data-subject-id]');
+            const subjectId = row.dataset.nsaSubjectId || (btnInfo ? btnInfo.getAttribute('data-subject-id') : null);
+            if (subjectId) {
+              this.pendingDetailsCourseId = subjectId;
+              try { sessionStorage.setItem('nsa_pending_details_id', subjectId); } catch (err) {}
+              setTimeout(() => this.extractDetails(), 250);
+              setTimeout(() => this.extractDetails(), 800);
+            }
+          }
+        }
+
+        const isHeaderOrSortOrPage = target.closest('th, thead, .sorting, [class*="sort"], a[href*="Sort"], a[href*="__doPostBack"], .paginate_button, .pagination, [class*="page"], a[data-dt-idx]');
         if (isHeaderOrSortOrPage) {
           setTimeout(() => this.extractAttendance(), 60);
           setTimeout(() => this.extractAttendance(), 200);
@@ -464,6 +498,209 @@
           });
         }
       } catch (e) {}
+    }
+
+    parseDMYDate(str) {
+      const m = String(str || '').trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (!m) return null;
+      const day = parseInt(m[1], 10);
+      const month = parseInt(m[2], 10) - 1;
+      const year = parseInt(m[3], 10);
+      const dt = new Date(year, month, day, 0, 0, 0, 0);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+
+    /**
+     * Extract ASP.NET WebForms postback info from a row's "Details" button/link
+     */
+    extractPostbackFromRow(row) {
+      if (!row) return null;
+      const candidates = row.querySelectorAll('a, button, input[type="submit"], input[type="button"]');
+      for (let i = 0; i < candidates.length; i++) {
+        const el = candidates[i];
+        if (el.classList && el.classList.contains('nsa-inline-btn')) continue;
+        const label = (el.textContent || el.value || '').trim().toLowerCase();
+        if (label !== 'details') continue;
+
+        const href = el.getAttribute('href') || '';
+        const onclick = el.getAttribute('onclick') || '';
+        const combined = `${href} ${onclick}`;
+        const pbMatch = combined.match(/__doPostBack\(\s*['"]([^'"]*)['"]\s*,\s*['"]([^'"]*)['"]\s*\)/);
+        if (pbMatch) {
+          return {
+            type: 'dopostback',
+            eventTarget: pbMatch[1],
+            eventArgument: pbMatch[2]
+          };
+        }
+
+        const name = el.getAttribute('name');
+        if (name) {
+          return {
+            type: 'submit',
+            name: name,
+            value: el.value || el.textContent.trim() || 'Details'
+          };
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Parse "Session Date" / "Is Present ?" table from any Document (live DOM or fetched HTML)
+     */
+    parseDetailsFromDocument(doc) {
+      if (!doc) return null;
+      const tables = doc.querySelectorAll('table');
+      for (let t = 0; t < tables.length; t++) {
+        const table = tables[t];
+        if (table.closest && table.closest('#nsa-root-wrapper')) continue;
+
+        let headerRow = null;
+        const thead = table.querySelector('thead');
+        if (thead) {
+          const rows = thead.querySelectorAll('tr');
+          if (rows.length > 0) headerRow = rows[rows.length - 1];
+        }
+        if (!headerRow) {
+          headerRow = table.querySelector('tr');
+        }
+        if (!headerRow) continue;
+
+        const headers = Array.from(headerRow.querySelectorAll('th, td')).map(c => this.normalizeHeader(c.textContent));
+        const dateIdx = headers.findIndex(h => h.includes('session date') || h === 'date');
+        const presentIdx = headers.findIndex(h => h.includes('is present') || h.includes('present'));
+
+        if (dateIdx === -1 || presentIdx === -1) continue;
+
+        const tbody = table.querySelector('tbody');
+        const bodyRows = tbody ? Array.from(tbody.querySelectorAll('tr')) : Array.from(table.querySelectorAll('tr')).slice(1);
+
+        let latestDate = null;
+        let latestDateStr = '';
+        let sessionCount = 0;
+
+        bodyRows.forEach(row => {
+          const cells = row.querySelectorAll('td');
+          if (!cells || cells.length <= Math.max(dateIdx, presentIdx)) return;
+
+          const dateStr = this.cleanCell(cells[dateIdx].textContent);
+          const parsed = this.parseDMYDate(dateStr);
+          if (!parsed) return;
+
+          sessionCount++;
+          if (!latestDate || parsed.getTime() > latestDate.getTime()) {
+            latestDate = parsed;
+            latestDateStr = dateStr;
+          }
+        });
+
+        if (sessionCount > 0 && latestDate) {
+          return {
+            latestSessionDate: latestDateStr,
+            latestSessionTimestamp: latestDate.getTime(),
+            totalSessions: sessionCount,
+            syncedAt: new Date().toISOString()
+          };
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Parse Nirma MIS "Details" sub-view (Session Date / Is Present ?)
+     * and store the latest session date for the active course.
+     */
+    extractDetails() {
+      if (!this.isAttendancePage()) return null;
+
+      let subjectId = this.pendingDetailsCourseId;
+      if (!subjectId) {
+        try { subjectId = sessionStorage.getItem('nsa_pending_details_id'); } catch (e) {}
+      }
+      if (!subjectId) return null;
+
+      const detailsPayload = this.parseDetailsFromDocument(document);
+      if (detailsPayload) {
+        if (root.AttendanceStorage && typeof root.AttendanceStorage.saveCourseDetails === 'function') {
+          root.AttendanceStorage.saveCourseDetails(subjectId, detailsPayload);
+        }
+        console.log(`[NSA] Captured Details for ${subjectId}:`, detailsPayload);
+        return detailsPayload;
+      }
+      return null;
+    }
+
+    /**
+     * Background fetch() sync for all courses' Details pages using ASP.NET WebForms postbacks
+     */
+    async syncAllCourseDetails() {
+      if (this.isSyncingDetails) {
+        return { success: false, reason: 'ALREADY_SYNCING' };
+      }
+      if (this.rowPostbacks.size === 0) {
+        this.extractAttendance();
+      }
+      if (this.rowPostbacks.size === 0) {
+        return {
+          success: false,
+          reason: 'NO_MAIN_TABLE',
+          message: 'Open the main attendance table on Nirma MIS to sync all dates.'
+        };
+      }
+
+      const form = document.querySelector('form');
+      if (!form) {
+        return { success: false, reason: 'NO_FORM', message: 'Portal form not found.' };
+      }
+
+      this.isSyncingDetails = true;
+      let syncedCount = 0;
+      const totalCount = this.rowPostbacks.size;
+
+      try {
+        const actionAttr = form.getAttribute('action');
+        const actionUrl = actionAttr ? new URL(actionAttr, window.location.href).href : window.location.href;
+        const parser = new DOMParser();
+
+        for (const [subjectId, postback] of this.rowPostbacks.entries()) {
+          try {
+            const formData = new FormData(form);
+            if (postback.type === 'dopostback') {
+              formData.set('__EVENTTARGET', postback.eventTarget);
+              formData.set('__EVENTARGUMENT', postback.eventArgument || '');
+            } else if (postback.type === 'submit') {
+              formData.set(postback.name, postback.value);
+            }
+
+            const res = await fetch(actionUrl, {
+              method: 'POST',
+              body: formData,
+              credentials: 'same-origin'
+            });
+
+            if (res.ok) {
+              const html = await res.text();
+              const doc = parser.parseFromString(html, 'text/html');
+              const detailsPayload = this.parseDetailsFromDocument(doc);
+              if (detailsPayload) {
+                if (root.AttendanceStorage && typeof root.AttendanceStorage.saveCourseDetails === 'function') {
+                  await root.AttendanceStorage.saveCourseDetails(subjectId, detailsPayload);
+                }
+                syncedCount++;
+              }
+            }
+          } catch (err) {
+            console.warn(`[NSA] Failed background fetch for ${subjectId}:`, err);
+          }
+
+          await new Promise(r => setTimeout(r, 180));
+        }
+
+        return { success: true, syncedCount, totalCount };
+      } finally {
+        this.isSyncingDetails = false;
+      }
     }
 
     stopObserving() {
