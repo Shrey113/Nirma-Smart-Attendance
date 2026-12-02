@@ -1540,6 +1540,18 @@ select[name*="length"] {
   color: #1d4ed8 !important;
 }
 
+.nsa-cal-close-danger {
+  background: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #dc2626 !important;
+}
+
+.nsa-cal-close-danger:hover {
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b91c1c !important;
+}
+
 .nsa-tt-config-wrap {
   position: relative !important;
 }

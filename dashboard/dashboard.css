@@ -1024,6 +1024,18 @@ body {
   color: #1d4ed8;
 }
 
+.nsa-cal-close-danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.nsa-cal-close-danger:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
 .nsa-tt-config-wrap {
   position: relative;
 }
