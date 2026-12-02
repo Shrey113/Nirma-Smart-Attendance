@@ -254,6 +254,24 @@
     </div>
   </div>
 
+  <!-- Right-Side Subject Deep-Dive Drawer -->
+  <div id="nsa-dash-drawer-overlay"></div>
+  <aside id="nsa-dash-drawer" role="dialog" aria-modal="true" aria-labelledby="nsa-dd-title">
+    <div class="nsa-dd-header">
+      <div class="nsa-dd-header-left">
+        <img src="../assets/icons/icon48.png" width="30" height="30" style="border-radius:7px;" alt="Smart Attendance">
+        <div>
+          <h3 id="nsa-dd-title" class="nsa-dd-title">Smart Attendance</h3>
+          <div class="nsa-dd-sub">Single Course Detailed Report</div>
+        </div>
+      </div>
+      <button id="nsa-dd-close" type="button" class="nsa-cal-icon-btn nsa-cal-close-danger" aria-label="Close" title="Close">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div id="nsa-dd-body" class="nsa-dd-body"></div>
+  </aside>
+
   <script src="../utils/calculations.js"></script>
   <script src="../utils/storage.js"></script>
   <script src="../utils/timetable.js"></script>

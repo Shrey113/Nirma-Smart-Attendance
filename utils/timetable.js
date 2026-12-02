@@ -456,12 +456,21 @@ Include every course appearing in the timetable inside "course_short_names" as "
           const displayCourse = resolveDisplayCourseName(s.course, timetableData, rec, nameMode);
           const isShortInline = nameMode === 'short' && displayCourse !== s.course;
 
-          html += `
-            <div class="nsa-tt-slot-line ${isShortInline ? 'nsa-tt-slot-inline' : ''}" title="${escapeHtml(s.course)}">
-              <div class="nsa-tt-slot-name">${escapeHtml(displayCourse)}${hasBatch ? ` <strong>(${escapeHtml(s.batch)})</strong>` : ''}</div>
-              ${metaHtml}
-            </div>
-          `;
+          if (rec && rec.id) {
+            html += `
+              <button type="button" class="nsa-tt-slot-line nsa-tt-slot-btn ${isShortInline ? 'nsa-tt-slot-inline' : ''}" data-subject-id="${escapeHtml(rec.id)}" title="${escapeHtml(s.course)} (Click for details)">
+                <div class="nsa-tt-slot-name">${escapeHtml(displayCourse)}${hasBatch ? ` <strong>(${escapeHtml(s.batch)})</strong>` : ''}</div>
+                ${metaHtml}
+              </button>
+            `;
+          } else {
+            html += `
+              <div class="nsa-tt-slot-line ${isShortInline ? 'nsa-tt-slot-inline' : ''}" title="${escapeHtml(s.course)}">
+                <div class="nsa-tt-slot-name">${escapeHtml(displayCourse)}${hasBatch ? ` <strong>(${escapeHtml(s.batch)})</strong>` : ''}</div>
+                ${metaHtml}
+              </div>
+            `;
+          }
         });
         html += `</div></td>`;
 

@@ -594,6 +594,20 @@
         calDoneBtn.addEventListener('click', () => this.closeCalendarModal());
       }
 
+      const ttDaysList = document.getElementById('nsa-tt-days-list');
+      if (ttDaysList) {
+        ttDaysList.addEventListener('click', (e) => {
+          const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id]');
+          if (!btn) return;
+          const subjectId = btn.getAttribute('data-subject-id');
+          if (!subjectId) return;
+          setTimeout(() => {
+            this.closeCalendarModal();
+            this.openDrawer(subjectId);
+          }, 110);
+        });
+      }
+
       // Floating Popup: Open Full View Dashboard
       const btnFloatingFull = document.getElementById('nsaBtnFloatingFullView');
       if (btnFloatingFull) {

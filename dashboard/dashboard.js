@@ -738,10 +738,149 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && calOverlay && calOverlay.classList.contains('open')) {
-      closeDashCalendar();
+    if (e.key === 'Escape') {
+      if (calOverlay && calOverlay.classList.contains('open')) closeDashCalendar();
+      if (dashDrawer && dashDrawer.classList.contains('open')) closeDashDrawer();
     }
   });
+
+  // =========================================================================
+  // Right-Side Subject Drawer (triggered from Weekly Timetable subject click)
+  // =========================================================================
+  const dashDrawerOverlay = document.getElementById('nsa-dash-drawer-overlay');
+  const dashDrawer = document.getElementById('nsa-dash-drawer');
+  const dashDrawerBody = document.getElementById('nsa-dd-body');
+  const dashDrawerClose = document.getElementById('nsa-dd-close');
+
+  const closeDashDrawer = () => {
+    if (dashDrawer) dashDrawer.classList.remove('open');
+    if (dashDrawerOverlay) dashDrawerOverlay.classList.remove('open');
+  };
+
+  if (dashDrawerOverlay) dashDrawerOverlay.addEventListener('click', closeDashDrawer);
+  if (dashDrawerClose) dashDrawerClose.addEventListener('click', closeDashDrawer);
+
+  const openDashDrawer = (subjectId) => {
+    const calc = window.AttendanceCalculations;
+    const esc = window.TimetableUtils ? window.TimetableUtils.escapeHtml : (s => String(s || ''));
+    const rec = records.find(r => (r.id || `${r.courseCode}_${r.loadType}`) === subjectId);
+    if (!rec || !calc || !dashDrawerBody || !dashDrawer) return;
+
+    const p = Number(rec.present) || 0;
+    const t = Number(rec.total) || 0;
+    const pct = calc.calculatePercentage(p, t);
+    const isBelow = pct < currentTarget;
+    const safeLeaves = calc.calculateSafeBunks(p, t, currentTarget);
+    const needClasses = calc.calculateRequiredClasses(p, t, currentTarget);
+    const typeTag = rec.loadType === 'Practical' ? 'nsa-tag-prac' : 'nsa-tag-lec';
+
+    const details = courseDetails[rec.id];
+    let staleNoteHtml = '';
+    if (details && details.latestSessionTimestamp) {
+      const diffMs = Math.max(0, Date.now() - Number(details.latestSessionTimestamp));
+      if (diffMs > 5 * 24 * 60 * 60 * 1000) {
+        const staleDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        staleNoteHtml = `
+          <div style="margin-top:8px; padding:7px 9px; border-radius:8px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:11.5px;">
+            <strong>Note:</strong> Attendance data hasn't been updated in the last <strong>${staleDays} days</strong> (since ${esc(details.latestSessionDate)}).
+          </div>
+        `;
+      }
+    }
+
+    const leaveScenarios = [1, 2, 3, 4].map(n => {
+      const np = calc.calculatePercentage(p, t + n);
+      return { n, np, diff: Math.round((np - pct) * 100) / 100, safe: np >= currentTarget };
+    });
+    const attendScenarios = [1, 2, 3, 4].map(n => {
+      const np = calc.calculatePercentage(p + n, t + n);
+      return { n, np, diff: Math.round((np - pct) * 100) / 100, safe: np >= currentTarget };
+    });
+
+    dashDrawerBody.innerHTML = `
+      <div class="nsa-dd-card">
+        <div class="nsa-dd-top">
+          <div>
+            <h4 class="nsa-dd-course-name">${esc(rec.courseName)}</h4>
+            <span class="nsa-type-tag ${typeTag}">${esc(rec.loadType)}</span>
+          </div>
+          <div>
+            <div class="nsa-dd-pct" style="color:${isBelow ? '#dc2626' : '#059669'};">${pct}%</div>
+            <div class="nsa-dd-sessions">${p} Present / ${t} Total</div>
+          </div>
+        </div>
+        <div class="nsa-dd-track">
+          <div class="nsa-dd-fill" style="width:${Math.min(100, pct)}%; background:${isBelow ? '#dc2626' : '#059669'};"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:#64748b;">
+          <span>0%</span>
+          <span style="font-weight:700; color:${isBelow ? '#dc2626' : '#2563eb'};">Target: ${currentTarget}%</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <div class="nsa-dd-banner ${isBelow ? 'nsa-badge-danger' : 'nsa-badge-safe'}">
+        <div style="font-weight:700; margin-bottom:4px;">
+          ${isBelow
+            ? `<span class="nsa-dot nsa-dot-danger"></span>Deficit: Attend ${needClasses} More Classes`
+            : (safeLeaves > 0
+              ? `<span class="nsa-dot nsa-dot-safe"></span>${safeLeaves} Leaves Allowed`
+              : `<span class="nsa-dot nsa-dot-warning"></span>0 Leaves Allowed (Attend All)`)}
+        </div>
+        <div>
+          ${isBelow
+            ? `Your attendance is below ${currentTarget}%. Attend the next <strong>${needClasses} consecutive classes</strong> to reach ${currentTarget}%.`
+            : (safeLeaves > 0
+              ? `You can safely miss up to <strong>${safeLeaves} upcoming classes</strong> and stay at or above ${currentTarget}%.`
+              : `You are exactly at ${currentTarget}%. Missing the next class will drop you below target.`)}
+        </div>
+        ${staleNoteHtml}
+      </div>
+
+      <div class="nsa-dd-card">
+        <div style="font-size:12.5px; font-weight:700; color:#0f172a;">If You Take Leaves</div>
+        <div class="nsa-dd-grid">
+          ${leaveScenarios.map(sc => `
+            <div class="nsa-dd-scen-item">
+              <span class="nsa-dd-scen-label">Take ${sc.n} Leave${sc.n > 1 ? 's' : ''}</span>
+              <span class="nsa-dd-scen-val" style="color:${sc.safe ? '#059669' : '#dc2626'};">${sc.np}%</span>
+              <span style="font-size:11px; color:#dc2626; margin-left:4px;">${sc.diff}%</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="nsa-dd-card">
+        <div style="font-size:12.5px; font-weight:700; color:#0f172a;">If You Attend Classes</div>
+        <div class="nsa-dd-grid">
+          ${attendScenarios.map(sc => `
+            <div class="nsa-dd-scen-item">
+              <span class="nsa-dd-scen-label">Attend ${sc.n} Class${sc.n > 1 ? 'es' : ''}</span>
+              <span class="nsa-dd-scen-val" style="color:${sc.safe ? '#059669' : '#dc2626'};">${sc.np}%</span>
+              <span style="font-size:11px; color:#059669; margin-left:4px;">+${sc.diff}%</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    if (dashDrawerOverlay) dashDrawerOverlay.classList.add('open');
+    dashDrawer.classList.add('open');
+  };
+
+  const ttDaysList = document.getElementById('nsa-tt-days-list');
+  if (ttDaysList) {
+    ttDaysList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id]');
+      if (!btn) return;
+      const subjectId = btn.getAttribute('data-subject-id');
+      if (!subjectId) return;
+      setTimeout(() => {
+        closeDashCalendar();
+        openDashDrawer(subjectId);
+      }, 110);
+    });
+  }
   if (calClose) calClose.addEventListener('click', closeDashCalendar);
   if (calBack) calBack.addEventListener('click', closeDashCalendar);
   if (calCancel) calCancel.addEventListener('click', closeDashCalendar);

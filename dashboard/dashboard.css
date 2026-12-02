@@ -1732,6 +1732,195 @@ body {
   line-height: 1.3;
 }
 
+.nsa-tt-slot-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 4px 5px;
+  margin: -2px -3px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+}
+
+.nsa-tt-slot-btn:hover {
+  background: #f1f5f9;
+}
+
+.nsa-tt-slot-btn:active {
+  transform: scale(0.95);
+  background: #e2e8f0;
+}
+
+/* Dashboard Right-Side Subject Drawer */
+#nsa-dash-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+  z-index: 10000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s;
+}
+
+#nsa-dash-drawer-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#nsa-dash-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 440px;
+  max-width: 100vw;
+  height: 100vh;
+  background: #f8fafc;
+  box-shadow: -10px 0 35px rgba(15, 23, 42, 0.18);
+  z-index: 10001;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  border-left: 1px solid #e2e8f0;
+}
+
+#nsa-dash-drawer.open {
+  transform: translateX(0);
+}
+
+.nsa-dd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 18px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.nsa-dd-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nsa-dd-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.nsa-dd-sub {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.nsa-dd-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nsa-dd-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.nsa-dd-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.nsa-dd-course-name {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.nsa-dd-pct {
+  font-size: 22px;
+  font-weight: 800;
+  text-align: right;
+  line-height: 1.1;
+}
+
+.nsa-dd-sessions {
+  font-size: 11.5px;
+  color: #64748b;
+  text-align: right;
+  margin-top: 3px;
+}
+
+.nsa-dd-track {
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.nsa-dd-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+
+.nsa-dd-banner {
+  padding: 12px 14px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.nsa-dd-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.nsa-dd-scen-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.nsa-dd-scen-label {
+  font-size: 11px;
+  color: #64748b;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.nsa-dd-scen-val {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nsa-tt-slot-btn,
+  #nsa-dash-drawer,
+  #nsa-dash-drawer-overlay {
+    transition: none;
+  }
+}
+
 .nsa-tt-slot-line.nsa-tt-slot-inline {
   display: flex;
   align-items: center;
