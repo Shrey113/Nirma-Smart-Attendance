@@ -1754,6 +1754,23 @@ body {
   background: #e2e8f0;
 }
 
+.nsa-tt-grid-table td.nsa-tt-cell-single {
+  padding: 0;
+  cursor: pointer;
+}
+
+.nsa-tt-grid-table td.nsa-tt-cell-single .nsa-tt-slot-stack {
+  height: 100%;
+}
+
+.nsa-tt-grid-table td.nsa-tt-cell-single .nsa-tt-slot-btn {
+  margin: 0;
+  padding: 7px 8px;
+  border-radius: 0;
+  min-height: 100%;
+  flex: 1;
+}
+
 /* Dashboard Right-Side Subject Drawer */
 #nsa-dash-drawer-overlay {
   position: fixed;

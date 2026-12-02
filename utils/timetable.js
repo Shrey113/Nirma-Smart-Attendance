@@ -411,7 +411,16 @@ Include every course appearing in the timetable inside "course_short_names" as "
           }
         }
 
-        html += `<td class="nsa-tt-cell" ${span > 1 ? `colspan="${span}"` : ''}>`;
+        const singleMatchedRec = startingHere.length === 1
+          ? findMatchingRecord(records, startingHere[0].course, startingHere[0].type)
+          : null;
+        const cellAttrs = [
+          `class="nsa-tt-cell${singleMatchedRec && singleMatchedRec.id ? ' nsa-tt-cell-single' : ''}"`,
+          span > 1 ? `colspan="${span}"` : '',
+          singleMatchedRec && singleMatchedRec.id ? `data-cell-subject-id="${escapeHtml(singleMatchedRec.id)}"` : ''
+        ].filter(Boolean).join(' ');
+
+        html += `<td ${cellAttrs}>`;
         html += `<div class="nsa-tt-cell-stack">`;
         startingHere.forEach(s => {
           const hasBatch = s.batch !== null && s.batch !== undefined && String(s.batch).trim() !== '';

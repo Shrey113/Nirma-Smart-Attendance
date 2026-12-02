@@ -739,8 +739,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (calOverlay && calOverlay.classList.contains('open')) closeDashCalendar();
-      if (dashDrawer && dashDrawer.classList.contains('open')) closeDashDrawer();
+      if (dashDrawer && dashDrawer.classList.contains('open')) {
+        closeDashDrawer();
+        return;
+      }
+      if (calOverlay && calOverlay.classList.contains('open')) {
+        closeDashCalendar();
+      }
     }
   });
 
@@ -872,13 +877,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (ttDaysList) {
     ttDaysList.addEventListener('click', (e) => {
       const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id]');
-      if (!btn) return;
-      const subjectId = btn.getAttribute('data-subject-id');
+      const cell = e.target.closest('td[data-cell-subject-id]');
+      const subjectId = (btn && btn.getAttribute('data-subject-id')) || (cell && cell.getAttribute('data-cell-subject-id'));
       if (!subjectId) return;
       setTimeout(() => {
-        closeDashCalendar();
         openDashDrawer(subjectId);
-      }, 110);
+      }, 90);
     });
   }
   if (calClose) calClose.addEventListener('click', closeDashCalendar);

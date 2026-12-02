@@ -1426,7 +1426,7 @@ select[name*="length"] {
   inset: 0 !important;
   background: rgba(15, 23, 42, 0.55) !important;
   backdrop-filter: blur(4px) !important;
-  z-index: 2147483646 !important;
+  z-index: 999996 !important;
   display: none !important;
   align-items: center !important;
   justify-content: center !important;
@@ -2319,6 +2319,23 @@ select[name*="length"] {
 .nsa-tt-slot-btn:active {
   transform: scale(0.95) !important;
   background: #e2e8f0 !important;
+}
+
+.nsa-tt-grid-table td.nsa-tt-cell-single {
+  padding: 0 !important;
+  cursor: pointer !important;
+}
+
+.nsa-tt-grid-table td.nsa-tt-cell-single .nsa-tt-slot-stack {
+  height: 100% !important;
+}
+
+.nsa-tt-grid-table td.nsa-tt-cell-single .nsa-tt-slot-btn {
+  margin: 0 !important;
+  padding: 7px 8px !important;
+  border-radius: 0 !important;
+  min-height: 100% !important;
+  flex: 1 !important;
 }
 
 .nsa-tt-slot-line.nsa-tt-slot-inline {

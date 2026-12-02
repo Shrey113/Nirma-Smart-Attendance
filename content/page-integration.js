@@ -478,8 +478,14 @@
         });
       }
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && calOverlay && calOverlay.classList.contains('open')) {
-          this.closeCalendarModal();
+        if (e.key === 'Escape') {
+          if (this.isDrawerOpen) {
+            this.closeDrawer();
+            return;
+          }
+          if (calOverlay && calOverlay.classList.contains('open')) {
+            this.closeCalendarModal();
+          }
         }
       });
       if (calClose) calClose.addEventListener('click', () => this.closeCalendarModal());
@@ -598,13 +604,12 @@
       if (ttDaysList) {
         ttDaysList.addEventListener('click', (e) => {
           const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id]');
-          if (!btn) return;
-          const subjectId = btn.getAttribute('data-subject-id');
+          const cell = e.target.closest('td[data-cell-subject-id]');
+          const subjectId = (btn && btn.getAttribute('data-subject-id')) || (cell && cell.getAttribute('data-cell-subject-id'));
           if (!subjectId) return;
           setTimeout(() => {
-            this.closeCalendarModal();
             this.openDrawer(subjectId);
-          }, 110);
+          }, 90);
         });
       }
 
