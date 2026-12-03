@@ -16,10 +16,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let currentTarget = 85;
   let courseDetails = {};
+  let timetableData = null;
+  let selectedBatch = 'ALL';
   if (window.AttendanceStorage) {
     currentTarget = await window.AttendanceStorage.getTargetPercentage();
     if (typeof window.AttendanceStorage.getCourseDetails === 'function') {
       courseDetails = await window.AttendanceStorage.getCourseDetails();
+    }
+    if (typeof window.AttendanceStorage.getTimetable === 'function') {
+      const tt = await window.AttendanceStorage.getTimetable();
+      timetableData = tt && tt.data ? tt.data : null;
+    }
+    if (typeof window.AttendanceStorage.getSelectedBatch === 'function') {
+      selectedBatch = await window.AttendanceStorage.getSelectedBatch();
     }
   }
 
@@ -233,13 +242,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       const typeBadge = rec.loadType === 'Practical' ? 'nsa-type-prac' : 'nsa-type-lec';
       const details = (courseDetails || {})[rec.id];
       let staleTagHtml = '';
-      if (details && details.latestSessionTimestamp) {
-        const diffMs = Math.max(0, Date.now() - Number(details.latestSessionTimestamp));
-        if (diffMs > 5 * 24 * 60 * 60 * 1000) {
-          const staleDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      if (window.TimetableUtils && typeof window.TimetableUtils.computeCoursePendingStats === 'function') {
+        const lookup = window.TimetableUtils.buildSessionLookup(records, courseDetails || {}, new Date());
+        const pending = window.TimetableUtils.computeCoursePendingStats(rec, details, timetableData, selectedBatch, lookup, new Date());
+        if (pending) {
           staleTagHtml = `
-            <span class="nsa-card-badge nsa-badge-warning" style="margin-top: 3px;" title="Attendance data hasn't been updated in ${staleDays} days">
-              <span class="nsa-dot nsa-dot-warning"></span>Last update ${staleDays}d ago
+            <span class="nsa-card-badge nsa-badge-warning" style="margin-top: 3px;" title="${window.TimetableUtils.escapeHtml(pending.longMessage)}">
+              <span class="nsa-dot nsa-dot-warning"></span>${window.TimetableUtils.escapeHtml(pending.shortLabel)}
             </span>
           `;
         }

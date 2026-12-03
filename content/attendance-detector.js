@@ -511,13 +511,23 @@
     }
 
     parseDMYDate(str) {
-      const m = String(str || '').trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      if (!m) return null;
-      const day = parseInt(m[1], 10);
-      const month = parseInt(m[2], 10) - 1;
-      const year = parseInt(m[3], 10);
-      const dt = new Date(year, month, day, 0, 0, 0, 0);
-      return isNaN(dt.getTime()) ? null : dt;
+      const clean = String(str || '').trim();
+      const m = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+.*)?$/);
+      if (m) {
+        const day = parseInt(m[1], 10);
+        const month = parseInt(m[2], 10) - 1;
+        const year = parseInt(m[3], 10);
+        const dt = new Date(year, month, day, 0, 0, 0, 0);
+        return isNaN(dt.getTime()) ? null : dt;
+      }
+      const mMon = clean.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})(?:\s+.*)?$/);
+      if (mMon) {
+        const dt = new Date(`${mMon[1]} ${mMon[2]} ${mMon[3]} 00:00:00`);
+        if (!isNaN(dt.getTime())) {
+          return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 0, 0, 0, 0);
+        }
+      }
+      return null;
     }
 
     /**
@@ -580,6 +590,8 @@
         const headers = Array.from(headerRow.querySelectorAll('th, td')).map(c => this.normalizeHeader(c.textContent));
         const dateIdx = headers.findIndex(h => h.includes('session date') || h === 'date');
         const presentIdx = headers.findIndex(h => h.includes('is present') || h.includes('present'));
+        const timeIdx = headers.findIndex(h => h.includes('time') || h.includes('slot') || h.includes('period'));
+        const topicIdx = headers.findIndex(h => h.includes('topic') || h.includes('remark') || h.includes('description'));
 
         if (dateIdx === -1 || presentIdx === -1) continue;
 
@@ -589,6 +601,7 @@
         let latestDate = null;
         let latestDateStr = '';
         let sessionCount = 0;
+        const sessions = [];
 
         bodyRows.forEach(row => {
           const cells = row.querySelectorAll('td');
@@ -598,6 +611,23 @@
           const parsed = this.parseDMYDate(dateStr);
           if (!parsed) return;
 
+          const presentRaw = this.cleanCell(cells[presentIdx].textContent).toLowerCase();
+          const isPresent = /^(yes|y|present|p|true|1|✓|✔)$/i.test(presentRaw)
+            || (presentRaw.includes('present') && !presentRaw.includes('absent') && !presentRaw.includes('not'))
+            || presentRaw.includes('yes');
+
+          const timeSlot = (timeIdx !== -1 && cells[timeIdx]) ? this.cleanCell(cells[timeIdx].textContent) : '';
+          const topic = (topicIdx !== -1 && cells[topicIdx]) ? this.cleanCell(cells[topicIdx].textContent) : '';
+          const dateKey = `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+          sessions.push({
+            dateStr,
+            dateKey,
+            timestamp: parsed.getTime(),
+            isPresent,
+            timeSlot: timeSlot || null,
+            topic: topic || null
+          });
+
           sessionCount++;
           if (!latestDate || parsed.getTime() > latestDate.getTime()) {
             latestDate = parsed;
@@ -606,10 +636,12 @@
         });
 
         if (sessionCount > 0 && latestDate) {
+          sessions.sort((a, b) => a.timestamp - b.timestamp);
           return {
             latestSessionDate: latestDateStr,
             latestSessionTimestamp: latestDate.getTime(),
             totalSessions: sessionCount,
+            sessions,
             syncedAt: new Date().toISOString()
           };
         }
@@ -644,9 +676,29 @@
     /**
      * Background fetch() sync for all courses' Details pages using ASP.NET WebForms postbacks
      */
-    async syncAllCourseDetails() {
+    async syncAllCourseDetails(options = {}) {
       if (this.isSyncingDetails) {
         return { success: false, reason: 'ALREADY_SYNCING' };
+      }
+
+      const SYNC_COOLDOWN_MS = 3 * 60 * 1000;
+      if (!options.bypassCooldown && root.AttendanceStorage && typeof root.AttendanceStorage.getSyncStatus === 'function') {
+        const currentSync = await root.AttendanceStorage.getSyncStatus();
+        if (currentSync && currentSync.lastSyncedAt) {
+          const lastMs = Date.parse(currentSync.lastSyncedAt);
+          if (!isNaN(lastMs)) {
+            const elapsedMs = Date.now() - lastMs;
+            if (elapsedMs >= 0 && elapsedMs < SYNC_COOLDOWN_MS) {
+              const remainingSeconds = Math.max(1, Math.ceil((SYNC_COOLDOWN_MS - elapsedMs) / 1000));
+              return {
+                success: false,
+                reason: 'COOLDOWN',
+                remainingSeconds,
+                message: `Please wait ${remainingSeconds}s before syncing again.`
+              };
+            }
+          }
+        }
       }
       if (this.rowPostbacks.size === 0) {
         this.extractAttendance();
@@ -666,14 +718,45 @@
 
       this.isSyncingDetails = true;
       let syncedCount = 0;
+      let failedCount = 0;
+      let processedCount = 0;
       const totalCount = this.rowPostbacks.size;
+
+      const saveProgress = async (patch) => {
+        if (root.AttendanceStorage && typeof root.AttendanceStorage.saveSyncStatus === 'function') {
+          await root.AttendanceStorage.saveSyncStatus(Object.assign({ updatedAt: Date.now() }, patch));
+        }
+      };
+
+      await saveProgress({
+        status: 'syncing',
+        progress: 0,
+        completedCourses: 0,
+        totalCourses: totalCount,
+        failedCourses: 0,
+        currentCourseName: '',
+        lastError: null
+      });
 
       try {
         const actionAttr = form.getAttribute('action');
         const actionUrl = actionAttr ? new URL(actionAttr, window.location.href).href : window.location.href;
         const parser = new DOMParser();
+        const recordById = new Map((this.records || []).map(r => [r.id, r]));
 
         for (const [subjectId, postback] of this.rowPostbacks.entries()) {
+          const rec = recordById.get(subjectId);
+          const courseLabel = rec ? rec.courseName : subjectId;
+
+          await saveProgress({
+            status: 'syncing',
+            progress: Math.round((processedCount / Math.max(1, totalCount)) * 100),
+            completedCourses: processedCount,
+            totalCourses: totalCount,
+            failedCourses: failedCount,
+            currentCourseName: courseLabel
+          });
+
           try {
             const formData = new FormData(form);
             if (postback.type === 'dopostback') {
@@ -698,20 +781,60 @@
               const doc = parser.parseFromString(html, 'text/html');
               const detailsPayload = this.parseDetailsFromDocument(doc);
               if (detailsPayload) {
+                if (rec && typeof rec.total === 'number') {
+                  detailsPayload.expectedTotal = rec.total;
+                  detailsPayload.isCompleteHistory = detailsPayload.totalSessions >= rec.total;
+                }
                 if (root.AttendanceStorage && typeof root.AttendanceStorage.saveCourseDetails === 'function') {
                   await root.AttendanceStorage.saveCourseDetails(subjectId, detailsPayload);
                 }
                 syncedCount++;
+              } else {
+                failedCount++;
               }
+            } else {
+              failedCount++;
             }
           } catch (err) {
+            failedCount++;
             console.warn(`[NSA] Failed background fetch for ${subjectId}:`, err);
           }
 
-          await new Promise(r => setTimeout(r, 180));
+          processedCount++;
+          if (processedCount < totalCount) {
+            await saveProgress({
+              status: 'syncing',
+              progress: Math.round((processedCount / Math.max(1, totalCount)) * 100),
+              completedCourses: processedCount,
+              totalCourses: totalCount,
+              failedCourses: failedCount,
+              currentCourseName: courseLabel
+            });
+
+            await new Promise(r => setTimeout(r, 150));
+          }
         }
 
-        return { success: true, syncedCount, totalCount };
+        const nowIso = new Date().toISOString();
+        await saveProgress({
+          status: failedCount > 0 && syncedCount < totalCount ? 'partial' : 'complete',
+          progress: 100,
+          completedCourses: syncedCount,
+          totalCourses: totalCount,
+          failedCourses: failedCount,
+          currentCourseName: '',
+          lastSyncedAt: nowIso,
+          lastError: failedCount > 0 ? `${failedCount} subject(s) could not be synced.` : null
+        });
+
+        return { success: true, syncedCount, failedCount, totalCount };
+      } catch (outerErr) {
+        await saveProgress({
+          status: 'error',
+          currentCourseName: '',
+          lastError: outerErr && outerErr.message ? outerErr.message : 'Sync failed.'
+        });
+        throw outerErr;
       } finally {
         this.isSyncingDetails = false;
       }

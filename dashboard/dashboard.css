@@ -2056,6 +2056,819 @@ body {
   border-color: #a7f3d0;
 }
 
+/* Week Navigation & Grid/Timeline Toggle Bar */
+.nsa-tt-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.nsa-tt-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nsa-tt-week-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 3px 6px;
+}
+
+.nsa-tt-week-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 7px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nsa-tt-week-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.nsa-tt-week-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.nsa-tt-today-btn {
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nsa-tt-today-btn:hover {
+  background: #dbeafe;
+}
+
+.nsa-tl-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.nsa-tt-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.nsa-tt-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.nsa-tt-view-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.nsa-tt-missing-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Color-Only Past Status Accents on Timetable Cells */
+.nsa-tt-cell-present {
+  background: #f0fdf4;
+}
+
+.nsa-tt-cell-absent {
+  background: #fef2f2;
+}
+
+.nsa-tt-cell-missing {
+  background: #fffbeb;
+}
+
+.nsa-tt-cell-holiday {
+  background: #f8fafc;
+}
+
+.nsa-tt-slot-present {
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  border-left: 3px solid #16a34a;
+  border-radius: 7px;
+  padding: 4px 6px;
+}
+
+.nsa-tt-slot-absent {
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  border-left: 3px solid #dc2626;
+  border-radius: 7px;
+  padding: 4px 6px;
+}
+
+.nsa-tt-slot-missing {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-left: 3px solid #d97706;
+  border-radius: 7px;
+  padding: 4px 6px;
+}
+
+.nsa-tt-slot-holiday {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-left: 3px solid #94a3b8;
+  border-radius: 7px;
+  padding: 4px 6px;
+}
+
+.nsa-tt-grid-table td.nsa-tt-cell-single .nsa-tt-slot-btn.nsa-tt-slot-present,
+.nsa-tt-grid-table td.nsa-tt-cell-single .nsa-tt-slot-btn.nsa-tt-slot-absent,
+.nsa-tt-grid-table td.nsa-tt-cell-single .nsa-tt-slot-btn.nsa-tt-slot-missing,
+.nsa-tt-grid-table td.nsa-tt-cell-single .nsa-tt-slot-btn.nsa-tt-slot-holiday {
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
+  border-radius: 0;
+  padding: 7px 8px;
+}
+
+.nsa-tt-grid-table .nsa-tt-slot-btn.nsa-tt-slot-present:hover { background: #bbf7d0; }
+.nsa-tt-grid-table .nsa-tt-slot-btn.nsa-tt-slot-absent:hover { background: #fecaca; }
+.nsa-tt-grid-table .nsa-tt-slot-btn.nsa-tt-slot-missing:hover { background: #fde68a; }
+.nsa-tt-grid-table .nsa-tt-slot-btn.nsa-tt-slot-holiday:hover { background: #e2e8f0; }
+
+.nsa-tt-stat.present {
+  color: #166534;
+  background: #ffffff;
+  border: 1px solid #86efac;
+}
+
+.nsa-tt-stat.absent {
+  color: #991b1b;
+  background: #ffffff;
+  border: 1px solid #fca5a5;
+}
+
+.nsa-tt-stat.missing {
+  color: #92400e;
+  background: #ffffff;
+  border: 1px solid #fcd34d;
+}
+
+.nsa-tt-stat.holiday {
+  color: #475569;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+}
+
+.nsa-tt-stat.extra {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+/* Past Attendance Timeline View */
+.nsa-tl-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nsa-tl-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.nsa-tl-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nsa-tl-filter-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nsa-tl-filter-btn.active {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.nsa-tl-filter-present.active {
+  background: #16a34a;
+  border-color: #16a34a;
+}
+
+.nsa-tl-filter-absent.active {
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+.nsa-tl-filter-missing.active {
+  background: #d97706;
+  border-color: #d97706;
+}
+
+.nsa-tl-missing-note {
+  font-size: 11px;
+  font-weight: 600;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.nsa-tl-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.nsa-tl-day-group {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #ffffff;
+}
+
+.nsa-tl-day-today {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+
+.nsa-tl-day-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.nsa-tl-day-date {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.nsa-tl-day-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.nsa-tl-day-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.nsa-tl-day-pill.today {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.nsa-tl-day-pill.holiday {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.nsa-tl-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.nsa-tl-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nsa-tl-card-clickable {
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.nsa-tl-card-clickable:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+}
+
+.nsa-tl-card-present {
+  background: #ecfdf5;
+  border-color: #86efac;
+}
+
+.nsa-tl-card-absent {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.nsa-tl-card-missing {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.nsa-tl-card-holiday {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.nsa-tl-card-main {
+  min-width: 0;
+}
+
+.nsa-tl-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nsa-tl-card-time {
+  font-size: 10.5px;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.nsa-tl-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.nsa-tl-empty {
+  text-align: center;
+  padding: 28px 16px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+}
+
+.nsa-tl-empty-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.nsa-tl-empty-sub {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+/* Status Color Key Legend */
+.nsa-tt-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 4px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+}
+
+.nsa-tt-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.nsa-tt-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.nsa-tt-legend-dot.present {
+  background: #22c55e;
+  border: 1px solid #16a34a;
+}
+
+.nsa-tt-legend-dot.absent {
+  background: #ef4444;
+  border: 1px solid #dc2626;
+}
+
+.nsa-tt-legend-dot.missing {
+  background: #f59e0b;
+  border: 1px solid #d97706;
+}
+
+.nsa-tt-legend-dot.holiday {
+  background: #cbd5e1;
+  border: 1px solid #94a3b8;
+}
+
+/* Footer Sync DB Progress & Status Pill (Left of Done Button) */
+.nsa-cal-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nsa-cal-sync-widget {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nsa-cal-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #334155;
+  min-height: 32px;
+  box-sizing: border-box;
+}
+
+.nsa-cal-sync-pill.is-syncing {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+  min-width: 170px;
+}
+
+.nsa-cal-sync-pill.is-warn,
+.nsa-cal-sync-pill.is-idle {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.nsa-cal-sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.nsa-cal-sync-dot.ok {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+}
+
+.nsa-cal-sync-dot.warn {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+}
+
+@keyframes nsaCalSpin {
+  to { transform: rotate(360deg); }
+}
+
+.nsa-cal-spinner-sm {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #93c5fd;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: nsaCalSpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+.nsa-cal-sync-prog-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 125px;
+}
+
+.nsa-cal-sync-prog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.nsa-cal-sync-count {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.nsa-cal-sync-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #dbeafe;
+  overflow: hidden;
+}
+
+.nsa-cal-sync-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b82f6, #2563eb);
+  transition: width 0.2s ease;
+}
+
+.nsa-cal-sync-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.nsa-cal-sync-refresh-btn:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+
+/* Mouse-Only Floating Cell Hover Popover */
+#nsa-tt-hover-popover.nsa-tt-hover-popover {
+  position: fixed;
+  z-index: 999999;
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.2), 0 4px 12px rgba(15, 23, 42, 0.08);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  overflow: hidden;
+  color: #0f172a;
+  visibility: hidden;
+}
+
+#nsa-tt-hover-popover.nsa-tt-hover-popover.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+}
+
+@media (hover: none), (pointer: coarse) {
+  #nsa-tt-hover-popover.nsa-tt-hover-popover {
+    display: none;
+  }
+}
+
+.nsa-pop-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.nsa-pop-top.nsa-pop-present {
+  background: #ecfdf5;
+  border-bottom-color: #a7f3d0;
+  color: #166534;
+}
+
+.nsa-pop-top.nsa-pop-absent {
+  background: #fef2f2;
+  border-bottom-color: #fecaca;
+  color: #991b1b;
+}
+
+.nsa-pop-top.nsa-pop-missing {
+  background: #fffbeb;
+  border-bottom-color: #fde68a;
+  color: #92400e;
+}
+
+.nsa-pop-top.nsa-pop-holiday {
+  background: #f1f5f9;
+  border-bottom-color: #cbd5e1;
+  color: #475569;
+}
+
+.nsa-pop-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nsa-pop-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.nsa-pop-datetime {
+  font-weight: 600;
+  color: #475569;
+  font-size: 10.5px;
+}
+
+.nsa-pop-body {
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nsa-pop-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.nsa-pop-batch {
+  color: #2563eb;
+}
+
+.nsa-pop-type {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.nsa-pop-msg {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #334155;
+  background: #f8fafc;
+  border-radius: 7px;
+  padding: 6px 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.nsa-pop-msg-present {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.nsa-pop-msg-absent {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.nsa-pop-msg-missing {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.nsa-pop-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.nsa-pop-score {
+  font-size: 11px;
+  color: #475569;
+}
+
+.nsa-pop-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.nsa-pop-tag.safe {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.nsa-pop-tag.warn {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.nsa-pop-tag.danger {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.nsa-pop-pending-warn {
+  font-size: 11px;
+  font-weight: 600;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 6px;
+  padding: 4px 7px;
+}
+
+.nsa-pop-hint {
+  font-size: 10.5px;
+  color: #64748b;
+  border-top: 1px dashed #e2e8f0;
+  padding-top: 5px;
+  margin-top: 2px;
+}
+
 @media (max-width: 639px) {
   #nsa-calendar-overlay {
     padding: 0;

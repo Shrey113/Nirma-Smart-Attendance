@@ -20,7 +20,8 @@
     TIMETABLE: 'nsa_timetable_json',
     SELECTED_BATCH: 'nsa_selected_batch',
     SERVER_TIME_OFFSET: 'nsa_server_time_offset',
-    TIMETABLE_NAME_MODE: 'nsa_timetable_name_mode'
+    TIMETABLE_NAME_MODE: 'nsa_timetable_name_mode',
+    SYNC_STATUS: 'nsa_sync_status'
   };
 
   const DEFAULT_SETTINGS = {
@@ -235,6 +236,32 @@
     async getTimetableNameMode() {
       const res = await safeStorageGet([STORAGE_KEYS.TIMETABLE_NAME_MODE]);
       return res[STORAGE_KEYS.TIMETABLE_NAME_MODE] === 'full' ? 'full' : 'short';
+    },
+
+    /**
+     * Save live Details sync status (0-100% progress, lastSyncedAt, counts)
+     */
+    async saveSyncStatus(statusObj) {
+      const current = await this.getSyncStatus();
+      const merged = Object.assign({}, current, statusObj || {});
+      await safeStorageSet({ [STORAGE_KEYS.SYNC_STATUS]: merged });
+      return merged;
+    },
+
+    /**
+     * Get live Details sync status
+     */
+    async getSyncStatus() {
+      const res = await safeStorageGet([STORAGE_KEYS.SYNC_STATUS]);
+      return res[STORAGE_KEYS.SYNC_STATUS] || {
+        status: 'idle',
+        progress: 0,
+        completedCourses: 0,
+        totalCourses: 0,
+        failedCourses: 0,
+        currentCourseName: '',
+        lastSyncedAt: null
+      };
     }
   };
 

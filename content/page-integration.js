@@ -27,6 +27,9 @@
       this.selectedSubjectId = null;
       this.simState = {}; // { [subjectId]: { miss: 0, attend: 0 } }
       this.courseDetails = {};
+      this.syncStatus = null;
+      this.timetableData = null;
+      this.selectedBatch = 'ALL';
       this.hasAutoSyncedDetails = false;
       this.isDrawerOpen = false;
       this.drawerRenderedOnce = false;
@@ -39,16 +42,67 @@
         await root.attendanceCalculator.init();
       }
 
-      if (root.AttendanceStorage && typeof root.AttendanceStorage.getCourseDetails === 'function') {
-        this.courseDetails = await root.AttendanceStorage.getCourseDetails();
+      if (root.AttendanceStorage) {
+        if (typeof root.AttendanceStorage.getCourseDetails === 'function') {
+          this.courseDetails = await root.AttendanceStorage.getCourseDetails();
+        }
+        if (typeof root.AttendanceStorage.getSyncStatus === 'function') {
+          this.syncStatus = await root.AttendanceStorage.getSyncStatus();
+          if (this.syncStatus && this.syncStatus.status === 'syncing' && (!root.attendanceDetector || !root.attendanceDetector.isSyncingDetails)) {
+            const recovered = {
+              status: this.syncStatus.lastSyncedAt ? 'complete' : 'idle',
+              progress: this.syncStatus.lastSyncedAt ? 100 : 0,
+              currentCourseName: ''
+            };
+            if (typeof root.AttendanceStorage.saveSyncStatus === 'function') {
+              this.syncStatus = await root.AttendanceStorage.saveSyncStatus(recovered);
+            } else {
+              this.syncStatus = Object.assign({}, this.syncStatus, recovered);
+            }
+          }
+        }
+        if (typeof root.AttendanceStorage.getTimetable === 'function') {
+          const tt = await root.AttendanceStorage.getTimetable();
+          this.timetableData = tt && tt.data ? tt.data : null;
+        }
+        if (typeof root.AttendanceStorage.getSelectedBatch === 'function') {
+          this.selectedBatch = await root.AttendanceStorage.getSelectedBatch();
+        }
       }
 
       if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
         chrome.storage.onChanged.addListener((changes, areaName) => {
-          if (areaName === 'local' && changes.nsa_course_details) {
+          if (areaName !== 'local') return;
+          let shouldRefreshCal = false;
+          if (changes.nsa_course_details) {
             this.courseDetails = changes.nsa_course_details.newValue || {};
-            if (this.isFloatingPopupOpen) this.renderFloatingPopupList();
+            if (this.isFloatingPopupOpen) this.renderFloatingPopupContent();
             if (this.isDrawerOpen) this.renderDrawerContent();
+            if (!this.syncStatus || this.syncStatus.status !== 'syncing') {
+              shouldRefreshCal = true;
+            }
+          }
+          if (changes.nsa_sync_status) {
+            this.syncStatus = changes.nsa_sync_status.newValue || null;
+            this.renderCalendarSyncWidget();
+            if (this.syncStatus && (this.syncStatus.status === 'complete' || this.syncStatus.status === 'partial')) {
+              shouldRefreshCal = true;
+            }
+          }
+          if (changes.nsa_timetable_json) {
+            const tt = changes.nsa_timetable_json.newValue;
+            this.timetableData = tt && tt.data ? tt.data : null;
+            shouldRefreshCal = true;
+          }
+          if (changes.nsa_selected_batch) {
+            this.selectedBatch = changes.nsa_selected_batch.newValue || 'ALL';
+          }
+          if (shouldRefreshCal) {
+            this.renderCalendarSyncWidget();
+            const calOverlay = document.getElementById('nsa-calendar-overlay');
+            if (calOverlay && calOverlay.classList.contains('open') && typeof this._onCalendarNavAction === 'function') {
+              this._onCalendarNavAction({ refreshOnly: true });
+            }
           }
         });
       }
@@ -210,12 +264,8 @@
             </div>
           </header>
 
-          <!-- Action Row: Calendar & Full View -->
+          <!-- Action Row: Full View -->
           <div class="nsa-fpopup-action-row">
-            <button id="nsaBtnFloatingCalendar" class="nsa-btn nsa-btn-calendar" type="button">
-              <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              Open Calendar
-            </button>
             <button id="nsaBtnFloatingFullView" class="nsa-btn nsa-btn-primary" type="button">
               <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
               Open Full View
@@ -383,6 +433,7 @@
                 </a>
               </div>
               <div class="nsa-cal-footer-actions">
+                <div id="nsa-cal-sync-widget" class="nsa-cal-sync-widget"></div>
                 <button id="nsa-calendar-done-btn" type="button" class="nsa-cal-submit-btn">Done</button>
               </div>
             </div>
@@ -483,18 +534,6 @@
       const closeFloatingPopupBtn = document.getElementById('nsaCloseFloatingPopup');
       if (closeFloatingPopupBtn) {
         closeFloatingPopupBtn.addEventListener('click', () => this.closeFloatingPopup());
-      }
-
-      // Floating Popup: Open Calendar Modal
-      const btnFloatingCalendar = document.getElementById('nsaBtnFloatingCalendar');
-      if (btnFloatingCalendar) {
-        btnFloatingCalendar.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const dockTrigger = document.getElementById('nsa-floating-cal-btn') || document.getElementById('nsa-floating-trigger') || btnFloatingCalendar;
-          this.closeFloatingPopup();
-          this.openCalendarModal(dockTrigger);
-        });
       }
 
       // Bottom-Right Round Calendar Button
@@ -618,6 +657,7 @@
 
             setSubmitting(true);
 
+            this.timetableData = parsed;
             if (root.AttendanceStorage && typeof root.AttendanceStorage.saveTimetable === 'function') {
               await root.AttendanceStorage.saveTimetable(parsed);
             }
@@ -668,10 +708,58 @@
         calDoneBtn.addEventListener('click', () => this.closeCalendarModal());
       }
 
+      const calSyncWidget = document.getElementById('nsa-cal-sync-widget');
+      if (calSyncWidget) {
+        calSyncWidget.addEventListener('click', async (e) => {
+          const syncBtn = e.target.closest('[data-cal-sync-trigger]');
+          if (!syncBtn) return;
+          if (root.attendanceDetector && typeof root.attendanceDetector.syncAllCourseDetails === 'function') {
+            const res = await root.attendanceDetector.syncAllCourseDetails();
+            if (res && res.reason === 'COOLDOWN') {
+              const sec = Number(res.remainingSeconds) || 1;
+              const mins = Math.floor(sec / 60);
+              const remS = sec % 60;
+              const label = mins > 0 ? `${mins}m ${remS}s` : `${remS}s`;
+              this.renderCalendarSyncWidget(`Wait ${label} before syncing`);
+              clearTimeout(this._syncCooldownMsgTimer);
+              this._syncCooldownMsgTimer = setTimeout(() => {
+                this.renderCalendarSyncWidget();
+              }, 2200);
+              return;
+            }
+            if (root.AttendanceStorage && typeof root.AttendanceStorage.getCourseDetails === 'function') {
+              this.courseDetails = await root.AttendanceStorage.getCourseDetails();
+            }
+            this.renderCalendarSyncWidget();
+            if (typeof this._onCalendarNavAction === 'function') {
+              this._onCalendarNavAction({ refreshOnly: true });
+            }
+          }
+        });
+      }
+
       const ttDaysList = document.getElementById('nsa-tt-days-list');
       if (ttDaysList) {
+        if (root.TimetableUtils && typeof root.TimetableUtils.attachGridHoverPopover === 'function') {
+          root.TimetableUtils.attachGridHoverPopover(ttDaysList);
+        }
         ttDaysList.addEventListener('click', (e) => {
-          const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id]');
+          const navBtn = e.target.closest('[data-tt-action]');
+          if (navBtn && typeof this._onCalendarNavAction === 'function') {
+            this._onCalendarNavAction({ action: navBtn.getAttribute('data-tt-action') });
+            return;
+          }
+          const viewBtn = e.target.closest('[data-tt-view]');
+          if (viewBtn && typeof this._onCalendarNavAction === 'function') {
+            this._onCalendarNavAction({ viewMode: viewBtn.getAttribute('data-tt-view') });
+            return;
+          }
+          const filterBtn = e.target.closest('[data-tl-filter]');
+          if (filterBtn && typeof this._onCalendarNavAction === 'function') {
+            this._onCalendarNavAction({ timelineFilter: filterBtn.getAttribute('data-tl-filter') });
+            return;
+          }
+          const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id], .nsa-tl-card-clickable[data-subject-id]');
           const cell = e.target.closest('td[data-cell-subject-id]');
           const subjectId = (btn && btn.getAttribute('data-subject-id')) || (cell && cell.getAttribute('data-cell-subject-id'));
           if (!subjectId) return;
@@ -901,25 +989,51 @@
         selectedBatch = 'ALL';
       }
 
-      const renderGridOnly = (activeBatch, activeNameMode) => {
+      let currentBatch = selectedBatch;
+      let currentNameMode = nameMode;
+      let currentWeekOffset = 0;
+      let currentViewMode = 'grid';
+      let currentTimelineFilter = 'all';
+
+      const renderGridOnly = (activeBatch, activeNameMode, animate = true) => {
         const daysEl = document.getElementById('nsa-tt-days-list');
         if (!daysEl) return;
         const recs = root.attendanceDetector ? root.attendanceDetector.records : [];
         const target = root.attendanceCalculator ? root.attendanceCalculator.targetPercentage : 85;
-        daysEl.innerHTML = root.TimetableUtils
-          ? root.TimetableUtils.renderTimetableGridHTML(timetableData, activeBatch, {
+        const renderer = root.TimetableUtils
+          ? (root.TimetableUtils.renderCalendarViewHTML || root.TimetableUtils.renderTimetableGridHTML)
+          : null;
+        daysEl.innerHTML = renderer
+          ? renderer(timetableData, activeBatch, {
               nowDate: serverNow,
               records: recs,
               courseDetails: this.courseDetails || {},
               target,
               nameMode: activeNameMode,
+              weekOffset: currentWeekOffset,
+              viewMode: currentViewMode,
+              timelineFilter: currentTimelineFilter,
               calc: root.AttendanceCalculations
             })
           : '<div class="nsa-empty">Timetable renderer unavailable.</div>';
         daysEl.classList.remove('nsa-tt-animate-in');
-        void daysEl.offsetWidth;
-        daysEl.classList.add('nsa-tt-animate-in');
+        if (animate) {
+          void daysEl.offsetWidth;
+          daysEl.classList.add('nsa-tt-animate-in');
+        }
       };
+
+      this._onCalendarNavAction = (payload) => {
+        if (!payload) return;
+        if (payload.action === 'prev-week') currentWeekOffset -= 1;
+        else if (payload.action === 'next-week') currentWeekOffset += 1;
+        else if (payload.action === 'this-week') currentWeekOffset = 0;
+        else if (payload.viewMode) currentViewMode = payload.viewMode;
+        else if (payload.timelineFilter) currentTimelineFilter = payload.timelineFilter;
+        renderGridOnly(currentBatch, currentNameMode, !payload.refreshOnly);
+      };
+
+      this.renderCalendarSyncWidget();
 
       const syncSegThumb = (container) => {
         if (!container) return;
@@ -930,9 +1044,6 @@
           thumb.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
         }
       };
-
-      let currentBatch = selectedBatch;
-      let currentNameMode = nameMode;
 
       const pillsEl = document.getElementById('nsa-batch-pills');
       const namePillsEl = document.getElementById('nsa-name-mode-pills');
@@ -1003,6 +1114,28 @@
       }
 
       renderGridOnly(currentBatch, currentNameMode);
+    }
+
+    renderCalendarSyncWidget(msgOverride = '') {
+      const widget = document.getElementById('nsa-cal-sync-widget');
+      if (!widget || !root.TimetableUtils || typeof root.TimetableUtils.renderSyncFooterHTML !== 'function') return;
+      const recs = root.attendanceDetector ? root.attendanceDetector.records : [];
+      if (!msgOverride && this.syncStatus && this.syncStatus.status === 'syncing') {
+        const existingPill = widget.querySelector('.nsa-cal-sync-pill.is-syncing');
+        if (existingPill) {
+          const pct = Math.max(0, Math.min(100, Number(this.syncStatus.progress) || 0));
+          const done = Number(this.syncStatus.completedCourses) || 0;
+          const total = Number(this.syncStatus.totalCourses) || 0;
+          const fillEl = existingPill.querySelector('.nsa-cal-sync-fill');
+          const pctEl = existingPill.querySelector('.nsa-cal-sync-prog-top strong');
+          const countEl = existingPill.querySelector('.nsa-cal-sync-count');
+          if (fillEl) fillEl.style.width = `${pct}%`;
+          if (pctEl) pctEl.textContent = `${pct}%`;
+          if (countEl && total > 0) countEl.textContent = `(${done}/${total})`;
+          return;
+        }
+      }
+      widget.innerHTML = root.TimetableUtils.renderSyncFooterHTML(this.syncStatus, this.courseDetails, recs, msgOverride);
     }
 
     async openCalendarModal(triggerEl = null) {
@@ -1077,6 +1210,8 @@
     }
 
     closeCalendarModal() {
+      const hoverPop = document.getElementById('nsa-tt-hover-popover');
+      if (hoverPop) hoverPop.classList.remove('visible');
       const overlay = document.getElementById('nsa-calendar-overlay');
       const modalEl = document.getElementById('nsa-calendar-modal');
       if (!overlay) return;
@@ -1212,13 +1347,13 @@
         const typeBadge = rec.loadType === 'Practical' ? 'nsa-type-prac' : 'nsa-type-lec';
         const details = (this.courseDetails || {})[rec.id];
         let staleTagHtml = '';
-        if (details && details.latestSessionTimestamp) {
-          const diffMs = Math.max(0, Date.now() - Number(details.latestSessionTimestamp));
-          if (diffMs > 5 * 24 * 60 * 60 * 1000) {
-            const staleDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        if (root.TimetableUtils && typeof root.TimetableUtils.computeCoursePendingStats === 'function') {
+          const lookup = root.TimetableUtils.buildSessionLookup(records, this.courseDetails || {}, new Date());
+          const pending = root.TimetableUtils.computeCoursePendingStats(rec, details, this.timetableData, this.selectedBatch, lookup, new Date());
+          if (pending) {
             staleTagHtml = `
-              <span class="nsa-card-badge nsa-badge-warning" style="margin-top: 3px;" title="Attendance data hasn't been updated in ${staleDays} days">
-                <span class="nsa-dot nsa-dot-warning"></span>Last update ${staleDays}d ago
+              <span class="nsa-card-badge nsa-badge-warning" style="margin-top: 3px;" title="${this.escapeHtml(pending.longMessage)}">
+                <span class="nsa-dot nsa-dot-warning"></span>${this.escapeHtml(pending.shortLabel)}
               </span>
             `;
           }
@@ -1271,7 +1406,7 @@
         const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
         const needsSync = records.some(r => {
           const d = (this.courseDetails || {})[r.id];
-          if (!d || !d.latestSessionTimestamp || !d.syncedAt) return true;
+          if (!d || !d.latestSessionTimestamp || !d.syncedAt || !Array.isArray(d.sessions)) return true;
           const syncedTime = new Date(d.syncedAt).getTime();
           return isNaN(syncedTime) || (Date.now() - syncedTime) > SIX_HOURS_MS;
         });
@@ -1435,14 +1570,15 @@
         const typeClass = rec.loadType === 'Practical' ? 'nsa-type-practical' : 'nsa-type-lecture';
         const details = (this.courseDetails || {})[rec.id];
         let drawerStaleWarningHtml = '';
-        if (details && details.latestSessionTimestamp) {
-          const diffMs = Math.max(0, Date.now() - Number(details.latestSessionTimestamp));
-          if (diffMs > 5 * 24 * 60 * 60 * 1000) {
-            const staleDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        if (root.TimetableUtils && typeof root.TimetableUtils.computeCoursePendingStats === 'function') {
+          const allRecs = root.attendanceDetector ? root.attendanceDetector.records : [rec];
+          const lookup = root.TimetableUtils.buildSessionLookup(allRecs, this.courseDetails || {}, new Date());
+          const pending = root.TimetableUtils.computeCoursePendingStats(rec, details, this.timetableData, this.selectedBatch, lookup, new Date());
+          if (pending) {
             drawerStaleWarningHtml = `
               <div class="nsa-stale-warning-note">
                 <span class="nsa-dot nsa-dot-warning"></span>
-                <span><strong>Note:</strong> Attendance data hasn't been updated in the last <strong>${staleDays} days</strong> (since ${details.latestSessionDate}).</span>
+                <span><strong>Note:</strong> ${this.escapeHtml(pending.longMessage)}</span>
               </div>
             `;
           }
