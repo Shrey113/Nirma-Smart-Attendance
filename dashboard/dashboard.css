@@ -910,7 +910,6 @@ body {
   position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(4px);
   z-index: 9999;
   display: none;
   align-items: center;
@@ -1807,8 +1806,7 @@ body {
 #nsa-dash-drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.35);
-  backdrop-filter: blur(2px);
+  background: rgba(15, 23, 42, 0.45);
   z-index: 10000;
   opacity: 0;
   visibility: hidden;

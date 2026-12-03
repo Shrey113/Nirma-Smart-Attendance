@@ -184,8 +184,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(15, 23, 42, 0.35);
-  backdrop-filter: blur(2px);
+  background: rgba(15, 23, 42, 0.45);
   z-index: 999998;
   opacity: 0;
   pointer-events: none;
@@ -1033,8 +1032,7 @@ select[name*="length"] {
   inset: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
-  background: rgba(15, 23, 42, 0.35) !important;
-  backdrop-filter: blur(2px) !important;
+  background: rgba(15, 23, 42, 0.45) !important;
   z-index: 999992 !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -1475,13 +1473,12 @@ select[name*="length"] {
   position: fixed !important;
   inset: 0 !important;
   background: rgba(15, 23, 42, 0) !important;
-  backdrop-filter: blur(0px) !important;
   z-index: 999996 !important;
   display: none !important;
   align-items: center !important;
   justify-content: center !important;
   padding: 16px !important;
-  transition: background 0.3s ease, backdrop-filter 0.3s ease !important;
+  transition: background 0.3s ease !important;
 }
 
 #nsa-calendar-overlay.open {
@@ -1490,7 +1487,6 @@ select[name*="length"] {
 
 #nsa-calendar-overlay.open.nsa-visible {
   background: rgba(15, 23, 42, 0.55) !important;
-  backdrop-filter: blur(4px) !important;
 }
 
 #nsa-calendar-modal {
