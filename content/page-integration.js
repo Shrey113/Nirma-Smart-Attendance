@@ -17,7 +17,59 @@
     return bodyText.includes('present session') || (bodyText.includes('present') && bodyText.includes('absent'));
   };
 
+  const isDashboardShortcutPage = () => {
+    const url = window.location.href.toLowerCase();
+    return url.includes('/dashboard.aspx') && !isTargetPage();
+  };
+
+  const initDashboardShortcutPill = () => {
+    if (window !== window.top) return;
+    if (document.getElementById('nsa-root-wrapper')) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.id = 'nsa-root-wrapper';
+    wrapper.innerHTML = `
+      <div id="nsa-floating-dock" class="nsa-floating-dock">
+        <button id="nsa-floating-trigger" class="nsa-floating-pill nsa-dashboard-shortcut-pill" type="button" title="Go directly to Student Attendance Report">
+          <img src="${chrome.runtime.getURL('assets/icons/icon48.png')}" class="nsa-floating-logo" alt="Logo">
+          <div class="nsa-floating-text">
+            <span class="nsa-floating-title">Smart Attendance</span>
+            <span class="nsa-floating-sub">Open Attendance Report &rarr;</span>
+          </div>
+        </button>
+      </div>
+    `;
+    document.body.appendChild(wrapper);
+
+    const pillBtn = document.getElementById('nsa-floating-trigger');
+    if (pillBtn) {
+      pillBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          sessionStorage.setItem('nsa_auto_generate_attendance', '1');
+        } catch (err) {}
+
+        const links = Array.from(document.querySelectorAll('a'));
+        const attLink = links.find(a => {
+          const href = (a.getAttribute('href') || '').toLowerCase();
+          const txt = (a.textContent || '').trim().toLowerCase();
+          return href.includes('studentattendancereport') || txt === 'student attendance report';
+        });
+
+        if (attLink) {
+          attLink.click();
+        } else {
+          window.location.href = new URL('/Reports/StudentAttendanceReport.aspx', window.location.origin).href;
+        }
+      });
+    }
+  };
+
   if (!isTargetPage()) {
+    if (isDashboardShortcutPage()) {
+      initDashboardShortcutPill();
+    }
     return;
   }
 
@@ -116,6 +168,7 @@
 
       this.injectDOMContainers();
       this.bindMessageListeners();
+      this.ensureTopRegistrationCodeSelected();
 
       // Delegated click listener for inline Info table buttons (capturing phase to intercept before ASP.NET table handlers)
       document.addEventListener('click', (e) => {
@@ -134,6 +187,106 @@
       if (initialRecords.length > 0) {
         this.handleDataUpdated(initialRecords);
       }
+    }
+
+    ensureTopRegistrationCodeSelected() {
+      let autoGen = false;
+      let autoClick = false;
+      try {
+        autoGen = sessionStorage.getItem('nsa_auto_generate_attendance') === '1';
+        autoClick = sessionStorage.getItem('nsa_auto_click_generate') === '1';
+      } catch (e) {}
+
+      const clearFlags = () => {
+        try {
+          sessionStorage.removeItem('nsa_auto_generate_attendance');
+          sessionStorage.removeItem('nsa_auto_click_generate');
+        } catch (e) {}
+      };
+
+      const syncSelect2Label = (sel, text) => {
+        if (!sel || !text) return;
+        const container = sel.parentElement ? sel.parentElement.querySelector('.select2-selection__rendered') : null;
+        if (container) {
+          container.textContent = text;
+          container.setAttribute('title', text);
+        }
+        if (sel.id) {
+          const byId = document.getElementById(`select2-${sel.id}-container`);
+          if (byId) {
+            byId.textContent = text;
+            byId.setAttribute('title', text);
+          }
+        }
+      };
+
+      const selectTopOption = () => {
+        const selects = Array.from(document.querySelectorAll('select'));
+        const regSelect = selects.find(sel => {
+          const opts = Array.from(sel.options || []);
+          return opts.some(o => /\d{4}-\d{2}|odd|even/i.test(o.text || o.value || ''));
+        });
+        if (!regSelect || !regSelect.options || regSelect.options.length < 2) return false;
+
+        const topOpt = Array.from(regSelect.options).find(o => {
+          const txt = (o.text || '').trim().toLowerCase();
+          return txt && txt !== 'select' && o.value !== '' && o.value !== '0';
+        });
+        if (!topOpt) return false;
+
+        const curOpt = regSelect.options[regSelect.selectedIndex];
+        const curTxt = (curOpt ? curOpt.text : '').trim().toLowerCase();
+        if (!regSelect.value || regSelect.value === '0' || curTxt === 'select') {
+          regSelect.value = topOpt.value;
+          topOpt.selected = true;
+          regSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          syncSelect2Label(regSelect, topOpt.text.trim());
+          return true;
+        }
+        return false;
+      };
+
+      const clickGenerateBtn = () => {
+        const btns = Array.from(document.querySelectorAll('button, input[type="submit"], input[type="button"], a'));
+        const genBtn = btns.find(el => {
+          const val = (el.value || el.textContent || '').trim().toLowerCase();
+          return val === 'generate';
+        });
+        if (genBtn) {
+          clearFlags();
+          genBtn.click();
+          return true;
+        }
+        return false;
+      };
+
+      setTimeout(() => {
+        const changed = selectTopOption();
+
+        const hasRecords = Boolean(root.attendanceDetector && root.attendanceDetector.records && root.attendanceDetector.records.length > 0);
+        if (hasRecords) {
+          clearFlags();
+          return;
+        }
+
+        if (!autoGen && !autoClick) return;
+
+        if (autoClick) {
+          clickGenerateBtn();
+          clearFlags();
+          return;
+        }
+
+        try { sessionStorage.removeItem('nsa_auto_generate_attendance'); } catch (e) {}
+        if (changed) {
+          try { sessionStorage.setItem('nsa_auto_click_generate', '1'); } catch (e) {}
+          setTimeout(() => {
+            clickGenerateBtn();
+          }, 500);
+        } else {
+          clickGenerateBtn();
+        }
+      }, 250);
     }
 
     injectDOMContainers() {
