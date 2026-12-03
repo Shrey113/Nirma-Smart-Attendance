@@ -1006,6 +1006,7 @@
     }
 
     async openCalendarModal(triggerEl = null) {
+      clearTimeout(this._calCloseTimer);
       const overlay = document.getElementById('nsa-calendar-overlay');
       const modalEl = document.getElementById('nsa-calendar-modal');
       const preview = document.getElementById('nsa-cal-prompt-preview');
@@ -1047,8 +1048,8 @@
       }
 
       modalEl.style.transition = 'none';
-      modalEl.style.opacity = '0';
-      modalEl.style.transform = 'scale(0.1)';
+      modalEl.style.opacity = '0.25';
+      modalEl.style.transform = 'scale(0.05)';
       overlay.classList.remove('nsa-visible');
 
       const modalRect = modalEl.getBoundingClientRect();
@@ -1062,14 +1063,16 @@
         }
       }
 
-      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.1)`;
+      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.05)`;
       void modalEl.offsetWidth;
 
       requestAnimationFrame(() => {
-        overlay.classList.add('nsa-visible');
-        modalEl.style.transition = 'transform 0.4s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.35s ease, max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
-        modalEl.style.transform = 'translate(0, 0) scale(1)';
-        modalEl.style.opacity = '1';
+        requestAnimationFrame(() => {
+          overlay.classList.add('nsa-visible');
+          modalEl.style.transition = 'transform 0.44s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease-out, max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+          modalEl.style.transform = 'translate(0, 0) scale(1)';
+          modalEl.style.opacity = '1';
+        });
       });
     }
 
@@ -1097,8 +1100,8 @@
       }
 
       overlay.classList.remove('nsa-visible');
-      modalEl.style.transition = 'transform 0.34s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.28s ease';
-      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.1)`;
+      modalEl.style.transition = 'transform 0.36s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease-in 0.18s';
+      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.05)`;
       modalEl.style.opacity = '0';
 
       clearTimeout(this._calCloseTimer);
@@ -1107,7 +1110,7 @@
         modalEl.style.transition = '';
         modalEl.style.transform = '';
         modalEl.style.opacity = '';
-      }, 340);
+      }, 370);
     }
 
     openFloatingPopup() {
