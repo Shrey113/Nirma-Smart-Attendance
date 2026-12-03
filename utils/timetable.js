@@ -838,13 +838,16 @@ Include every course appearing in the timetable inside "course_short_names" as "
       ? `This Week (${formatShortDate(mon)} – ${formatShortDate(sat)})`
       : `${formatShortDate(mon)} – ${formatShortDate(sat)} ${sat.getFullYear()}`;
 
+    const prevIcon = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+    const nextIcon = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+
     const navBarHtml = `
       <div class="nsa-tt-nav-bar">
         <div class="nsa-tt-nav-left">
           <div class="nsa-tt-week-nav">
-            <button type="button" class="nsa-tt-week-btn" data-tt-action="prev-week" title="Previous Week" aria-label="Previous Week">‹</button>
+            <button type="button" class="nsa-tt-week-btn" data-tt-action="prev-week" title="Previous Week" aria-label="Previous Week">${prevIcon}</button>
             <span class="nsa-tt-week-label">${escapeHtml(weekRangeLabel)}</span>
-            <button type="button" class="nsa-tt-week-btn" data-tt-action="next-week" title="Next Week" aria-label="Next Week">›</button>
+            <button type="button" class="nsa-tt-week-btn" data-tt-action="next-week" title="Next Week" aria-label="Next Week">${nextIcon}</button>
             ${weekOffset !== 0 ? `<button type="button" class="nsa-tt-today-btn" data-tt-action="this-week">This Week</button>` : ''}
           </div>
           <div class="nsa-tt-legend" aria-label="Status color key">
@@ -962,12 +965,9 @@ Include every course appearing in the timetable inside "course_short_names" as "
       const elapsedMs = !isNaN(dt.getTime()) ? Math.max(0, Date.now() - dt.getTime()) : Infinity;
       const cooldownMs = 3 * 60 * 1000;
       const inCooldown = elapsedMs < cooldownMs;
-      const remSec = inCooldown ? Math.max(1, Math.ceil((cooldownMs - elapsedMs) / 1000)) : 0;
-      const remMins = Math.floor(remSec / 60);
-      const remS = remSec % 60;
-      const cdText = remMins > 0 ? `${remMins}m ${remS}s` : `${remS}s`;
+      const remMins = inCooldown ? Math.max(1, Math.ceil((cooldownMs - elapsedMs) / 60000)) : 0;
       const btnTitle = inCooldown
-        ? `Cooldown active — next sync available in ${cdText}`
+        ? `Available within ${remMins} min`
         : 'Re-sync all subject Details (0–100%)';
 
       return `

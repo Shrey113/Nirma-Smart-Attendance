@@ -716,11 +716,9 @@
           if (root.attendanceDetector && typeof root.attendanceDetector.syncAllCourseDetails === 'function') {
             const res = await root.attendanceDetector.syncAllCourseDetails();
             if (res && res.reason === 'COOLDOWN') {
-              const sec = Number(res.remainingSeconds) || 1;
-              const mins = Math.floor(sec / 60);
-              const remS = sec % 60;
-              const label = mins > 0 ? `${mins}m ${remS}s` : `${remS}s`;
-              this.renderCalendarSyncWidget(`Wait ${label} before syncing`);
+              const sec = Number(res.remainingSeconds) || 60;
+              const mins = Math.max(1, Math.ceil(sec / 60));
+              this.renderCalendarSyncWidget(`Available within ${mins} min`);
               clearTimeout(this._syncCooldownMsgTimer);
               this._syncCooldownMsgTimer = setTimeout(() => {
                 this.renderCalendarSyncWidget();

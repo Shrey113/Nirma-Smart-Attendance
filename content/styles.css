@@ -2528,39 +2528,45 @@ select[name*="length"] {
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
+  flex-wrap: wrap !important;
 }
 
 .nsa-tt-week-nav {
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
+  height: 34px !important;
+  box-sizing: border-box !important;
   background: #f8fafc !important;
   border: 1px solid #e2e8f0 !important;
   border-radius: 10px !important;
-  padding: 3px 6px !important;
+  padding: 0 4px !important;
 }
 
 .nsa-tt-week-btn {
   width: 26px !important;
   height: 26px !important;
-  border: 1px solid #cbd5e1 !important;
+  border: 1px solid #e2e8f0 !important;
   background: #ffffff !important;
-  color: #0f172a !important;
+  color: #334155 !important;
   border-radius: 7px !important;
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  line-height: 1 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+  padding: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
-  transition: background 0.15s ease, border-color 0.15s ease !important;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease !important;
 }
 
 .nsa-tt-week-btn:hover {
   background: #eff6ff !important;
   border-color: #93c5fd !important;
   color: #1d4ed8 !important;
+}
+
+.nsa-tt-week-btn:active {
+  transform: scale(0.93) !important;
 }
 
 .nsa-tt-week-label {
@@ -2962,10 +2968,12 @@ select[name*="length"] {
   align-items: center !important;
   gap: 10px !important;
   flex-wrap: wrap !important;
-  padding: 4px 10px !important;
+  height: 34px !important;
+  box-sizing: border-box !important;
+  padding: 0 12px !important;
   background: #f8fafc !important;
   border: 1px solid #e2e8f0 !important;
-  border-radius: 999px !important;
+  border-radius: 10px !important;
 }
 
 .nsa-tt-legend-item {
