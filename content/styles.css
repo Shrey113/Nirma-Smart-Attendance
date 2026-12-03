@@ -372,6 +372,71 @@
   cursor: pointer;
 }
 
+/* Compact Merged Hero Card inside Drawer */
+.nsa-merged-hero-card {
+  padding: 11px 13px !important;
+  gap: 8px !important;
+}
+
+.nsa-merged-nav-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.nsa-merged-nav-btn {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.nsa-merged-select {
+  height: 28px !important;
+  padding: 0 8px !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  min-width: 0 !important;
+}
+
+.nsa-merged-select:focus {
+  border-color: #93c5fd !important;
+  background: #ffffff !important;
+}
+
+.nsa-merged-stats-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+.nsa-merged-meta-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+.nsa-merged-pct {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+}
+
+.nsa-merged-track {
+  height: 6px !important;
+}
+
 .nsa-btn-full-view,
 .nsa-btn-all-courses {
   background: #ffffff;
@@ -404,7 +469,8 @@
   height: 0 !important;
   min-height: 0 !important;
   max-height: none !important;
-  overflow-y: scroll !important;
+  overflow-y: auto !important;
+  scrollbar-gutter: stable !important;
   overflow-x: hidden !important;
   -webkit-overflow-scrolling: touch !important;
   overscroll-behavior: contain !important;
@@ -857,7 +923,7 @@
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
-  justify-content: space-between !important;
+  justify-content: center !important;
   flex-wrap: nowrap !important;
   gap: 12px !important;
   font-size: 11px !important;
@@ -1053,7 +1119,8 @@ select[name*="length"] {
   right: 20px !important;
   width: 385px !important;
   max-width: calc(100vw - 32px) !important;
-  max-height: 580px !important;
+  height: 550px !important;
+  max-height: calc(100vh - 96px) !important;
   z-index: 999995 !important;
   background: #ffffff !important;
   border: 1px solid var(--nsa-gray-200) !important;
@@ -1231,13 +1298,31 @@ select[name*="length"] {
 /* Course Cards List inside Floating Popup */
 .nsa-fpopup-course-list {
   flex: 1 !important;
+  min-height: 0 !important;
   overflow-y: auto !important;
-  max-height: 380px !important;
+  scrollbar-gutter: stable !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 6px !important;
-  padding: 0 14px 6px !important;
+  padding: 0 8px 8px 14px !important;
   box-sizing: border-box !important;
+}
+
+.nsa-fpopup-course-list::-webkit-scrollbar {
+  width: 6px !important;
+}
+
+.nsa-fpopup-course-list::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+.nsa-fpopup-course-list::-webkit-scrollbar-thumb {
+  background: #cbd5e1 !important;
+  border-radius: 999px !important;
+}
+
+.nsa-fpopup-course-list::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8 !important;
 }
 
 .nsa-fpopup-course-list .nsa-card {
@@ -1379,10 +1464,26 @@ select[name*="length"] {
   border-top: 1px solid var(--nsa-gray-200) !important;
   display: flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
+  justify-content: center !important;
   font-size: 10px !important;
   color: var(--nsa-gray-400) !important;
   flex-shrink: 0 !important;
+}
+
+.nsa-fpopup-filter-wrap {
+  padding: 0 14px 8px !important;
+  flex-shrink: 0 !important;
+}
+
+.nsa-fpopup-type-seg {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+}
+
+.nsa-fpopup-type-seg .nsa-batch-pill {
+  text-align: center !important;
+  justify-content: center !important;
 }
 
 /* Mobile & Small Screen Responsiveness */
@@ -1588,6 +1689,68 @@ select[name*="length"] {
   background: #eff6ff !important;
   border-color: #93c5fd !important;
   color: #1d4ed8 !important;
+}
+
+.nsa-fpopup-config-menu {
+  min-width: 276px !important;
+  z-index: 30 !important;
+}
+
+.nsa-fpopup-target-seg {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+}
+
+.nsa-fpopup-target-seg .nsa-batch-pill {
+  text-align: center !important;
+  justify-content: center !important;
+}
+
+.nsa-fpopup-menu-actions {
+  display: grid !important;
+  grid-template-columns: 1fr auto !important;
+  gap: 8px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid #e2e8f0 !important;
+}
+
+.nsa-fpopup-menu-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  white-space: nowrap !important;
+}
+
+.nsa-fpopup-menu-btn.primary {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: 1px solid #2563eb !important;
+}
+
+.nsa-fpopup-menu-btn.primary:hover {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+}
+
+.nsa-fpopup-menu-btn.secondary {
+  background: #f8fafc !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.nsa-fpopup-menu-btn.secondary:hover {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border-color: #93c5fd !important;
 }
 
 .nsa-cal-close-danger {

@@ -86,6 +86,7 @@
       this.isDrawerOpen = false;
       this.drawerRenderedOnce = false;
       this.isFloatingPopupOpen = false;
+      this.floatingCourseFilter = 'all';
       this.init();
     }
 
@@ -315,29 +316,38 @@
                 <div class="nsa-header-sub" id="nsa-drawer-sub">Single Subject Deep-Dive</div>
               </div>
             </div>
-            <button class="nsa-close-btn" id="nsa-close-drawer" title="Close">&times;</button>
-          </div>
-
-          <!-- Target Bar -->
-          <div class="nsa-target-bar">
-            <span class="nsa-target-title">Target Attendance:</span>
-            <div class="nsa-target-chips" id="nsa-target-chips">
-              <button class="nsa-target-chip" data-target="75">75%</button>
-              <button class="nsa-target-chip" data-target="80">80%</button>
-              <button class="nsa-target-chip active" data-target="85">85%</button>
-              <button class="nsa-target-chip" data-target="90">90%</button>
+            <div class="nsa-fpopup-header-right">
+              <div class="nsa-tt-config-wrap">
+                <button id="nsa-drawer-config-btn" type="button" class="nsa-cal-icon-btn" title="Settings &amp; Actions" aria-label="Settings &amp; Actions" aria-expanded="false">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                </button>
+                <div id="nsa-drawer-config-menu" class="nsa-tt-config-menu nsa-fpopup-config-menu" role="dialog" aria-label="Course Drawer Settings">
+                  <div class="nsa-tt-config-group">
+                    <span class="nsa-tt-toolbar-label">Target Attendance</span>
+                    <div class="nsa-batch-pills nsa-seg-control nsa-fpopup-target-seg" id="nsa-drawer-target-seg" role="group" aria-label="Target Attendance">
+                      <span class="nsa-seg-thumb" aria-hidden="true"></span>
+                      <button type="button" class="nsa-batch-pill" data-target="75">75%</button>
+                      <button type="button" class="nsa-batch-pill" data-target="80">80%</button>
+                      <button type="button" class="nsa-batch-pill active" data-target="85">85%</button>
+                      <button type="button" class="nsa-batch-pill" data-target="90">90%</button>
+                    </div>
+                  </div>
+                  <div class="nsa-fpopup-menu-actions">
+                    <button id="nsa-btn-open-full" class="nsa-fpopup-menu-btn primary" type="button" title="Open Full View Dashboard">
+                      <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                      Open Full View
+                    </button>
+                    <button id="nsa-refresh-btn" class="nsa-fpopup-menu-btn secondary" type="button" title="Refresh Attendance Data">
+                      <svg class="nsa-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                      Refresh
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <button class="nsa-cal-icon-btn nsa-cal-close-danger" id="nsa-close-drawer" type="button" title="Close" aria-label="Close">
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
             </div>
-          </div>
-
-          <!-- Subject Navigation Bar (Prev / Dropdown / Next / Full View) -->
-          <div class="nsa-subject-nav" id="nsa-subject-nav">
-            <button class="nsa-nav-btn" id="nsa-btn-prev" title="Previous Subject">&lt;</button>
-            <select class="nsa-subject-select" id="nsa-subject-select"></select>
-            <button class="nsa-nav-btn" id="nsa-btn-next" title="Next Subject">&gt;</button>
-            <button class="nsa-btn-full-view" id="nsa-btn-open-full" title="Open Full View Dashboard">
-              <svg class="nsa-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-              Full View
-            </button>
           </div>
 
           <!-- Drawer Body Content -->
@@ -358,10 +368,6 @@
                 <span class="github-log-text">shrey113</span>
               </a>
             </div>
-            <button class="nsa-refresh-btn" id="nsa-refresh-btn">
-              <svg class="nsa-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-              Refresh Data
-            </button>
           </div>
         </div>
 
@@ -407,28 +413,53 @@
               </div>
             </div>
             <div class="nsa-fpopup-header-right">
-              <div class="nsa-target-toggle" id="nsaFloatingTargetToggle">
-                <button class="nsa-target-btn" data-target="75">75%</button>
-                <button class="nsa-target-btn" data-target="80">80%</button>
-                <button class="nsa-target-btn active" data-target="85">85%</button>
-                <button class="nsa-target-btn" data-target="90">90%</button>
+              <div class="nsa-tt-config-wrap">
+                <button id="nsa-fpopup-config-btn" type="button" class="nsa-cal-icon-btn" title="Settings &amp; Actions" aria-label="Settings &amp; Actions" aria-expanded="false">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                </button>
+                <div id="nsa-fpopup-config-menu" class="nsa-tt-config-menu nsa-fpopup-config-menu" role="dialog" aria-label="Smart Attendance Settings">
+                  <div class="nsa-tt-config-group">
+                    <span class="nsa-tt-toolbar-label">Target Attendance</span>
+                    <div class="nsa-batch-pills nsa-seg-control nsa-fpopup-target-seg" id="nsaFloatingTargetToggle" role="group" aria-label="Target Attendance">
+                      <span class="nsa-seg-thumb" aria-hidden="true"></span>
+                      <button type="button" class="nsa-batch-pill" data-target="75">75%</button>
+                      <button type="button" class="nsa-batch-pill" data-target="80">80%</button>
+                      <button type="button" class="nsa-batch-pill active" data-target="85">85%</button>
+                      <button type="button" class="nsa-batch-pill" data-target="90">90%</button>
+                    </div>
+                  </div>
+                  <div class="nsa-fpopup-menu-actions">
+                    <button id="nsaBtnFloatingFullView" class="nsa-fpopup-menu-btn primary" type="button">
+                      <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                      Open Full View
+                    </button>
+                    <button id="nsaBtnFloatingRefresh" class="nsa-fpopup-menu-btn secondary" type="button" title="Refresh Attendance Data">
+                      <svg class="nsa-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                      Refresh
+                    </button>
+                  </div>
+                </div>
               </div>
-              <button class="nsa-close-btn" id="nsaCloseFloatingPopup" title="Close">&times;</button>
+              <button class="nsa-cal-icon-btn nsa-cal-close-danger" id="nsaCloseFloatingPopup" type="button" title="Close" aria-label="Close">
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
             </div>
           </header>
-
-          <!-- Action Row: Full View -->
-          <div class="nsa-fpopup-action-row">
-            <button id="nsaBtnFloatingFullView" class="nsa-btn nsa-btn-primary" type="button">
-              <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-              Open Full View
-            </button>
-          </div>
 
           <!-- Section Title -->
           <div class="nsa-fpopup-section-title">
             <span>Courses</span>
             <span id="nsaFloatingCourseCount" class="nsa-counter">0 courses</span>
+          </div>
+
+          <!-- Course Type Filter Slider (All / Lecture / Lab) -->
+          <div class="nsa-fpopup-filter-wrap">
+            <div class="nsa-batch-pills nsa-seg-control nsa-fpopup-type-seg" id="nsaFloatingTypeFilter" role="group" aria-label="Filter Courses by Type">
+              <span class="nsa-seg-thumb" aria-hidden="true"></span>
+              <button type="button" class="nsa-batch-pill active" data-course-filter="all">All</button>
+              <button type="button" class="nsa-batch-pill" data-course-filter="lecture">Lecture</button>
+              <button type="button" class="nsa-batch-pill" data-course-filter="lab">Lab</button>
+            </div>
           </div>
 
           <!-- Course List -->
@@ -447,10 +478,6 @@
                 <span class="github-log-text">shrey113</span>
               </a>
             </div>
-            <button id="nsaBtnFloatingRefresh" class="nsa-refresh-btn" title="Refresh Attendance Data">
-              <svg class="nsa-svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-              Refresh
-            </button>
           </footer>
         </div>
 
@@ -637,11 +664,11 @@
         }
       });
 
-      // Target Chips
-      const targetChips = document.querySelectorAll('.nsa-target-chip');
-      targetChips.forEach(chip => {
-        chip.addEventListener('click', () => {
-          const newTarget = Number(chip.getAttribute('data-target'));
+      // Drawer Target Segmented Slider (inside Settings Popover)
+      const dTargetButtons = document.querySelectorAll('#nsa-drawer-target-seg .nsa-batch-pill');
+      dTargetButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const newTarget = Number(btn.getAttribute('data-target'));
           if (root.attendanceCalculator) {
             root.attendanceCalculator.setTargetPercentage(newTarget);
           }
@@ -653,8 +680,28 @@
         });
       });
 
-      // Floating Popup Target Toggle
-      const fTargetButtons = document.querySelectorAll('#nsaFloatingTargetToggle .nsa-target-btn');
+      const dConfigBtn = document.getElementById('nsa-drawer-config-btn');
+      const dConfigMenu = document.getElementById('nsa-drawer-config-menu');
+      if (dConfigBtn && dConfigMenu) {
+        dConfigBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = dConfigMenu.classList.toggle('open');
+          dConfigBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          if (isOpen) {
+            const target = root.attendanceCalculator ? root.attendanceCalculator.targetPercentage : 85;
+            requestAnimationFrame(() => this.syncTargetUI(target));
+          }
+        });
+        document.addEventListener('click', (e) => {
+          if (dConfigMenu.classList.contains('open') && !e.target.closest('#nsa-drawer .nsa-tt-config-wrap')) {
+            dConfigMenu.classList.remove('open');
+            dConfigBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      // Floating Popup Target Segmented Slider (inside Settings Popover)
+      const fTargetButtons = document.querySelectorAll('#nsaFloatingTargetToggle .nsa-batch-pill');
       fTargetButtons.forEach(btn => {
         btn.addEventListener('click', () => {
           const newTarget = Number(btn.getAttribute('data-target'));
@@ -668,6 +715,35 @@
           }
         });
       });
+
+      const fFilterButtons = document.querySelectorAll('#nsaFloatingTypeFilter .nsa-batch-pill');
+      fFilterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.floatingCourseFilter = btn.getAttribute('data-course-filter') || 'all';
+          this.syncCourseFilterUI(this.floatingCourseFilter);
+          this.renderFloatingPopupContent();
+        });
+      });
+
+      const fConfigBtn = document.getElementById('nsa-fpopup-config-btn');
+      const fConfigMenu = document.getElementById('nsa-fpopup-config-menu');
+      if (fConfigBtn && fConfigMenu) {
+        fConfigBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = fConfigMenu.classList.toggle('open');
+          fConfigBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          if (isOpen) {
+            const target = root.attendanceCalculator ? root.attendanceCalculator.targetPercentage : 85;
+            requestAnimationFrame(() => this.syncTargetUI(target));
+          }
+        });
+        document.addEventListener('click', (e) => {
+          if (fConfigMenu.classList.contains('open') && !e.target.closest('#nsa-floating-popup .nsa-tt-config-wrap')) {
+            fConfigMenu.classList.remove('open');
+            fConfigBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
 
       // Floating Trigger Pill Click -> Toggle Floating Popup
       const floatingTrigger = document.getElementById('nsa-floating-trigger');
@@ -939,19 +1015,23 @@
         });
       }
 
-      // Subject Dropdown
-      document.getElementById('nsa-subject-select').addEventListener('change', (e) => {
-        this.selectedSubjectId = e.target.value;
-        this.renderDrawerContent();
-      });
-
-      // Prev / Next Subject
-      document.getElementById('nsa-btn-prev').addEventListener('click', () => {
-        this.navigateSubject(-1);
-      });
-      document.getElementById('nsa-btn-next').addEventListener('click', () => {
-        this.navigateSubject(1);
-      });
+      // Delegated Subject Switcher inside merged hero card
+      const drawerContentEl = document.getElementById('nsa-drawer-content');
+      if (drawerContentEl) {
+        drawerContentEl.addEventListener('change', (e) => {
+          const sel = e.target.closest('#nsa-subject-select');
+          if (!sel) return;
+          this.selectedSubjectId = sel.value;
+          this.renderDrawerContent();
+        });
+        drawerContentEl.addEventListener('click', (e) => {
+          if (e.target.closest('#nsa-btn-prev')) {
+            this.navigateSubject(-1);
+          } else if (e.target.closest('#nsa-btn-next')) {
+            this.navigateSubject(1);
+          }
+        });
+      }
 
       // Open Full View Dashboard
       document.getElementById('nsa-btn-open-full').addEventListener('click', (e) => {
@@ -1013,6 +1093,10 @@
     }
 
     closeDrawer() {
+      const dConfigMenu = document.getElementById('nsa-drawer-config-menu');
+      const dConfigBtn = document.getElementById('nsa-drawer-config-btn');
+      if (dConfigMenu) dConfigMenu.classList.remove('open');
+      if (dConfigBtn) dConfigBtn.setAttribute('aria-expanded', 'false');
       const drawer = document.getElementById('nsa-drawer');
       const overlay = document.getElementById('nsa-drawer-overlay');
       if (drawer && overlay) {
@@ -1392,6 +1476,8 @@
         this.isFloatingPopupOpen = true;
         const target = root.attendanceCalculator ? root.attendanceCalculator.targetPercentage : 85;
         this.syncTargetUI(target);
+        this.syncCourseFilterUI(this.floatingCourseFilter);
+        requestAnimationFrame(() => this.syncCourseFilterUI(this.floatingCourseFilter));
         this.renderFloatingPopupContent();
       }
     }
@@ -1399,6 +1485,19 @@
     closeFloatingPopup() {
       const popup = document.getElementById('nsa-floating-popup');
       const overlay = document.getElementById('nsa-floating-overlay');
+      const fConfigMenu = document.getElementById('nsa-fpopup-config-menu');
+      const fFilterButtons = document.querySelectorAll('#nsaFloatingTypeFilter .nsa-batch-pill');
+      fFilterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.floatingCourseFilter = btn.getAttribute('data-course-filter') || 'all';
+          this.syncCourseFilterUI(this.floatingCourseFilter);
+          this.renderFloatingPopupContent();
+        });
+      });
+
+      const fConfigBtn = document.getElementById('nsa-fpopup-config-btn');
+      if (fConfigMenu) fConfigMenu.classList.remove('open');
+      if (fConfigBtn) fConfigBtn.setAttribute('aria-expanded', 'false');
       if (popup && overlay) {
         popup.classList.remove('nsa-open');
         overlay.classList.remove('nsa-open');
@@ -1414,14 +1513,43 @@
       }
     }
 
-    syncTargetUI(target) {
-      document.querySelectorAll('.nsa-target-chip').forEach(c => {
-        if (Number(c.getAttribute('data-target')) === target) c.classList.add('active');
-        else c.classList.remove('active');
+    syncCourseFilterUI(filterVal) {
+      const segContainer = document.getElementById('nsaFloatingTypeFilter');
+      if (!segContainer) return;
+      let activeBtn = null;
+      segContainer.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+        if (btn.getAttribute('data-course-filter') === filterVal) {
+          btn.classList.add('active');
+          activeBtn = btn;
+        } else {
+          btn.classList.remove('active');
+        }
       });
-      document.querySelectorAll('#nsaFloatingTargetToggle .nsa-target-btn').forEach(btn => {
-        if (Number(btn.getAttribute('data-target')) === target) btn.classList.add('active');
-        else btn.classList.remove('active');
+      const thumb = segContainer.querySelector('.nsa-seg-thumb');
+      if (thumb && activeBtn && activeBtn.offsetWidth > 0) {
+        thumb.style.width = `${activeBtn.offsetWidth}px`;
+        thumb.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+      }
+    }
+
+    syncTargetUI(target) {
+      ['nsaFloatingTargetToggle', 'nsa-drawer-target-seg'].forEach(containerId => {
+        const segContainer = document.getElementById(containerId);
+        if (!segContainer) return;
+        let activeBtn = null;
+        segContainer.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+          if (Number(btn.getAttribute('data-target')) === target) {
+            btn.classList.add('active');
+            activeBtn = btn;
+          } else {
+            btn.classList.remove('active');
+          }
+        });
+        const thumb = segContainer.querySelector('.nsa-seg-thumb');
+        if (thumb && activeBtn && activeBtn.offsetWidth > 0) {
+          thumb.style.width = `${activeBtn.offsetWidth}px`;
+          thumb.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+        }
       });
     }
 
@@ -1444,13 +1572,26 @@
         return;
       }
 
-      if (countBadge) countBadge.textContent = `${records.length} courses`;
+      const filter = this.floatingCourseFilter || 'all';
+      const filteredRecords = records.filter(rec => {
+        if (filter === 'lecture') return rec.loadType !== 'Practical';
+        if (filter === 'lab') return rec.loadType === 'Practical';
+        return true;
+      });
+
+      const unitWord = filter === 'lecture' ? 'lecture' : (filter === 'lab' ? 'lab' : 'course');
+      if (countBadge) countBadge.textContent = `${filteredRecords.length} ${unitWord}${filteredRecords.length === 1 ? '' : 's'}`;
 
       const target = root.attendanceCalculator ? root.attendanceCalculator.targetPercentage : 85;
       const calc = root.AttendanceCalculations;
 
+      if (filteredRecords.length === 0) {
+        list.innerHTML = `<div class="nsa-loading">No ${filter === 'all' ? 'courses' : unitWord + 's'} found.</div>`;
+        return;
+      }
+
       let html = '';
-      records.forEach(rec => {
+      filteredRecords.forEach(rec => {
         const p = Number(rec.present) || 0;
         const t = Number(rec.total) || 0;
         const pct = calc ? calc.calculatePercentage(p, t) : Math.round((p / (t || 1)) * 100);
@@ -1719,30 +1860,42 @@
           }
         }
 
+        const selectOptionsHtml = records.map(r => `
+          <option value="${this.escapeHtml(r.id)}" ${r.id === this.selectedSubjectId ? 'selected' : ''}>
+            ${this.escapeHtml(r.courseName)} (${this.escapeHtml(r.loadType)})
+          </option>
+        `).join('');
+
         content.innerHTML = `
           <div class="nsa-single-view">
-            <!-- 1. Course Header Card -->
-            <div class="nsa-single-card">
-              <div class="nsa-single-top">
-                <div class="nsa-course-info">
-                  <h2 class="nsa-single-title">${rec.courseName}</h2>
-                  <div class="nsa-single-meta">
-                    <span class="nsa-type-pill ${typeClass}">${rec.loadType}</span>
-                  </div>
+            <!-- 1. Merged Subject Selector + Course Summary Card -->
+            <div class="nsa-single-card nsa-merged-hero-card">
+              <div class="nsa-merged-nav-row">
+                <button type="button" class="nsa-nav-btn nsa-merged-nav-btn" id="nsa-btn-prev" title="Previous Subject" aria-label="Previous Subject">
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <select class="nsa-subject-select nsa-merged-select" id="nsa-subject-select" aria-label="Select Course">
+                  ${selectOptionsHtml}
+                </select>
+                <button type="button" class="nsa-nav-btn nsa-merged-nav-btn" id="nsa-btn-next" title="Next Subject" aria-label="Next Subject">
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+              </div>
+              <div class="nsa-merged-stats-row">
+                <div class="nsa-merged-meta-left">
+                  <span class="nsa-type-pill ${typeClass}">${rec.loadType}</span>
+                  <span class="nsa-single-sessions">${p} Present / ${t} Total</span>
                 </div>
-                <div class="nsa-single-pct-box">
-                  <div class="nsa-single-pct" style="color: ${isBelow ? '#dc2626' : '#059669'};">
-                    ${currentPct}%
-                  </div>
-                  <div class="nsa-single-sessions">${p} Present / ${t} Total</div>
+                <div class="nsa-single-pct nsa-merged-pct" style="color: ${isBelow ? '#dc2626' : '#059669'};">
+                  ${currentPct}%
                 </div>
               </div>
 
               <!-- Visual Progress Bar vs Target -->
-              <div class="nsa-track">
+              <div class="nsa-track nsa-merged-track">
                 <div class="nsa-fill" style="width: ${Math.min(100, currentPct)}%; background: ${isBelow ? '#dc2626' : '#059669'};"></div>
               </div>
-              <div style="display:flex; justify-content:space-between; font-size:11px; color:#64748b;">
+              <div style="display:flex; justify-content:space-between; font-size:10.5px; color:#64748b; margin-top:2px;">
                 <span>0%</span>
                 <span style="font-weight:700; color: ${isBelow ? '#dc2626' : '#2563eb'};">Target: ${target}%</span>
                 <span>100%</span>
