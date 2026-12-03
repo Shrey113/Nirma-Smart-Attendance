@@ -749,17 +749,7 @@
             this._onCalendarNavAction({ action: navBtn.getAttribute('data-tt-action') });
             return;
           }
-          const viewBtn = e.target.closest('[data-tt-view]');
-          if (viewBtn && typeof this._onCalendarNavAction === 'function') {
-            this._onCalendarNavAction({ viewMode: viewBtn.getAttribute('data-tt-view') });
-            return;
-          }
-          const filterBtn = e.target.closest('[data-tl-filter]');
-          if (filterBtn && typeof this._onCalendarNavAction === 'function') {
-            this._onCalendarNavAction({ timelineFilter: filterBtn.getAttribute('data-tl-filter') });
-            return;
-          }
-          const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id], .nsa-tl-card-clickable[data-subject-id]');
+          const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id]');
           const cell = e.target.closest('td[data-cell-subject-id]');
           const subjectId = (btn && btn.getAttribute('data-subject-id')) || (cell && cell.getAttribute('data-cell-subject-id'));
           if (!subjectId) return;
@@ -992,8 +982,6 @@
       let currentBatch = selectedBatch;
       let currentNameMode = nameMode;
       let currentWeekOffset = 0;
-      let currentViewMode = 'grid';
-      let currentTimelineFilter = 'all';
 
       const renderGridOnly = (activeBatch, activeNameMode, animate = true) => {
         const daysEl = document.getElementById('nsa-tt-days-list');
@@ -1011,8 +999,6 @@
               target,
               nameMode: activeNameMode,
               weekOffset: currentWeekOffset,
-              viewMode: currentViewMode,
-              timelineFilter: currentTimelineFilter,
               calc: root.AttendanceCalculations
             })
           : '<div class="nsa-empty">Timetable renderer unavailable.</div>';
@@ -1028,8 +1014,6 @@
         if (payload.action === 'prev-week') currentWeekOffset -= 1;
         else if (payload.action === 'next-week') currentWeekOffset += 1;
         else if (payload.action === 'this-week') currentWeekOffset = 0;
-        else if (payload.viewMode) currentViewMode = payload.viewMode;
-        else if (payload.timelineFilter) currentTimelineFilter = payload.timelineFilter;
         renderGridOnly(currentBatch, currentNameMode, !payload.refreshOnly);
       };
 

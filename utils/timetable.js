@@ -823,169 +823,12 @@ Include every course appearing in the timetable inside "course_short_names" as "
     return html;
   }
 
-  function renderTimelineHTML(timetableData, activeBatch, options = {}) {
-    if (!timetableData) return '';
-
-    const opts = options || {};
-    const refNow = (opts.nowDate instanceof Date && !isNaN(opts.nowDate.getTime())) ? opts.nowDate : new Date();
-    const records = Array.isArray(opts.records) ? opts.records : [];
-    const courseDetails = opts.courseDetails || {};
-    const nameMode = opts.nameMode === 'full' ? 'full' : 'short';
-    const filter = opts.timelineFilter || 'all';
-    const lookup = buildSessionLookup(records, courseDetails, refNow);
-
-    if (!lookup.hasAnySessions) {
-      return `
-        <div class="nsa-tl-empty">
-          <div class="nsa-tl-empty-title">Past session history is syncing</div>
-          <div class="nsa-tl-empty-sub">Click Sync in the bottom bar (on the Nirma MIS page) to build your date-by-date Present/Absent timeline.</div>
-        </div>
-      `;
-    }
-
-    const startDay = new Date(lookup.earliestTimestamp);
-    const endDay = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
-    const dayCards = [];
-    const counts = { all: 0, present: 0, absent: 0, missing: 0 };
-
-    for (let ts = endDay.getTime(); ts >= startDay.getTime(); ts -= 86400000) {
-      const dt = new Date(ts);
-      const dayName = FULL_DAY_NAMES[dt.getDay()];
-      const scheduled = dayName === 'Sunday' ? [] : getFilteredDaySessions(timetableData, dayName, activeBatch);
-      const res = resolveDaySessionsWithStatus(scheduled, dt, records, lookup);
-
-      const items = [];
-      res.resolved.forEach(({ session, rec, status, matchedSession }) => {
-        if (status === 'present') counts.present++;
-        else if (status === 'absent') counts.absent++;
-        else if (status === 'missing') counts.missing++;
-        if (status === 'present' || status === 'absent' || status === 'missing' || status === 'upcoming' || status === 'holiday') {
-          counts.all++;
-        }
-
-        if (filter !== 'all' && status !== filter) return;
-        if (status === 'before-term' || status === 'unsynced') return;
-
-        const displayCourse = resolveDisplayCourseName(session.course, timetableData, rec, nameMode);
-        const hasBatch = session.batch !== null && session.batch !== undefined && String(session.batch).trim() !== '';
-        items.push({
-          rec,
-          status,
-          title: `${displayCourse}${hasBatch ? ` (${session.batch})` : ''}`,
-          fullTitle: session.course,
-          timeLabel: (matchedSession && matchedSession.timeSlot) ? matchedSession.timeSlot : `${formatTime12h(session.start)} – ${formatTime12h(session.end)}`,
-          topic: matchedSession && matchedSession.topic ? matchedSession.topic : null,
-          isPrac: session.type === 'Practical',
-          isExtra: false
-        });
-      });
-
-      res.extraSessions.forEach(({ rec, status, sessionData }) => {
-        if (status === 'present') counts.present++;
-        else if (status === 'absent') counts.absent++;
-        counts.all++;
-        if (filter !== 'all' && status !== filter) return;
-
-        const fullTitle = rec.courseName || 'Session';
-        const displayCourse = resolveDisplayCourseName(fullTitle, timetableData, rec, nameMode);
-        items.push({
-          rec,
-          status,
-          title: displayCourse,
-          fullTitle,
-          timeLabel: (sessionData && sessionData.timeSlot) ? sessionData.timeSlot : 'Extra / Unscheduled Session',
-          topic: sessionData && sessionData.topic ? sessionData.topic : null,
-          isPrac: String(rec.loadType || '').toLowerCase() === 'practical',
-          isExtra: true
-        });
-      });
-
-      if (items.length === 0) continue;
-
-      const isHolidayDay = !res.isToday && !res.dayHasAnyRecord && items.every(it => it.status === 'holiday');
-      dayCards.push({
-        dateLabel: `${formatShortDate(dt)} ${dt.getFullYear()}`,
-        dayName,
-        isToday: res.isToday,
-        isHolidayDay,
-        items
-      });
-    }
-
-    const filterBtns = [
-      { id: 'all', label: `All (${counts.all})` },
-      { id: 'present', label: `Present (${counts.present})` },
-      { id: 'absent', label: `Absent (${counts.absent})` },
-      { id: 'missing', label: `Missing (${counts.missing})` }
-    ];
-
-    const statusLabelMap = {
-      present: 'Present',
-      absent: 'Absent',
-      missing: 'Not Recorded',
-      holiday: 'Holiday / No Class',
-      upcoming: 'Upcoming'
-    };
-
-    return `
-      <div class="nsa-tl-wrapper">
-        <div class="nsa-tl-summary-bar">
-          <div class="nsa-tl-filters">
-            ${filterBtns.map(btn => `
-              <button type="button" class="nsa-tl-filter-btn nsa-tl-filter-${btn.id}${filter === btn.id ? ' active' : ''}" data-tl-filter="${btn.id}">
-                ${escapeHtml(btn.label)}
-              </button>
-            `).join('')}
-          </div>
-          ${counts.missing > 0 ? `<div class="nsa-tl-missing-note">${counts.missing} scheduled session${counts.missing !== 1 ? 's' : ''} not recorded in MIS</div>` : ''}
-        </div>
-        ${dayCards.length === 0
-          ? `<div class="nsa-tl-empty"><div class="nsa-tl-empty-title">No ${escapeHtml(filter)} sessions found</div><div class="nsa-tl-empty-sub">Try switching the filter above to see all past records.</div></div>`
-          : `<div class="nsa-tl-feed">
-              ${dayCards.map(day => `
-                <div class="nsa-tl-day-group${day.isToday ? ' nsa-tl-day-today' : ''}">
-                  <div class="nsa-tl-day-header">
-                    <span class="nsa-tl-day-date">${escapeHtml(day.dateLabel)}</span>
-                    <span class="nsa-tl-day-name">${escapeHtml(day.dayName)}</span>
-                    ${day.isToday ? '<span class="nsa-tl-day-pill today">Today</span>' : ''}
-                    ${day.isHolidayDay ? '<span class="nsa-tl-day-pill holiday">Holiday / No Classes</span>' : ''}
-                  </div>
-                  <div class="nsa-tl-cards">
-                    ${day.items.map(it => {
-                      const tag = it.isPrac ? '<span class="nsa-tt-stat lab">Lab</span>' : '';
-                      const extraTag = it.isExtra ? '<span class="nsa-tt-stat extra">Extra</span>' : '';
-                      const badge = `<span class="nsa-tt-stat tl-${it.status}">${escapeHtml(statusLabelMap[it.status] || it.status)}</span>`;
-                      const inner = `
-                        <div class="nsa-tl-card-main">
-                          <div class="nsa-tl-card-title">${escapeHtml(it.title)}</div>
-                          <div class="nsa-tl-card-time">${escapeHtml(it.timeLabel)}${it.topic ? ` · ${escapeHtml(it.topic)}` : ''}</div>
-                        </div>
-                        <div class="nsa-tl-card-badges">${tag}${extraTag}${badge}</div>
-                      `;
-                      if (it.rec && it.rec.id) {
-                        return `<button type="button" class="nsa-tl-card nsa-tl-card-${it.status} nsa-tl-card-clickable" data-subject-id="${escapeHtml(it.rec.id)}" title="${escapeHtml(it.fullTitle)} (Click for details)">${inner}</button>`;
-                      }
-                      return `<div class="nsa-tl-card nsa-tl-card-${it.status}" title="${escapeHtml(it.fullTitle)}">${inner}</div>`;
-                    }).join('')}
-                  </div>
-                </div>
-              `).join('')}
-            </div>`
-        }
-      </div>
-    `;
-  }
-
   function renderCalendarViewHTML(timetableData, activeBatch, options = {}) {
     if (!timetableData) return '';
 
     const opts = options || {};
     const refNow = (opts.nowDate instanceof Date && !isNaN(opts.nowDate.getTime())) ? opts.nowDate : new Date();
     const weekOffset = Number(opts.weekOffset) || 0;
-    const viewMode = opts.viewMode === 'timeline' ? 'timeline' : 'grid';
-    const records = Array.isArray(opts.records) ? opts.records : [];
-    const courseDetails = opts.courseDetails || {};
-    const lookup = buildSessionLookup(records, courseDetails, refNow);
 
     const dayOfWeek = refNow.getDay();
     const diffToMon = (dayOfWeek === 0 ? 1 : (1 - dayOfWeek)) + (weekOffset * 7);
@@ -995,52 +838,26 @@ Include every course appearing in the timetable inside "course_short_names" as "
       ? `This Week (${formatShortDate(mon)} – ${formatShortDate(sat)})`
       : `${formatShortDate(mon)} – ${formatShortDate(sat)} ${sat.getFullYear()}`;
 
-    let missingBadgeCount = 0;
-    if (lookup.hasAnySessions) {
-      for (let ts = lookup.todayStart - 86400000; ts >= lookup.earliestTimestamp; ts -= 86400000) {
-        const dt = new Date(ts);
-        const dayName = FULL_DAY_NAMES[dt.getDay()];
-        if (dayName === 'Sunday') continue;
-        const scheduled = getFilteredDaySessions(timetableData, dayName, activeBatch);
-        const res = resolveDaySessionsWithStatus(scheduled, dt, records, lookup);
-        res.resolved.forEach(item => {
-          if (item.status === 'missing') missingBadgeCount++;
-        });
-      }
-    }
-
     const navBarHtml = `
       <div class="nsa-tt-nav-bar">
         <div class="nsa-tt-nav-left">
-          ${viewMode === 'grid' ? `
-            <div class="nsa-tt-week-nav">
-              <button type="button" class="nsa-tt-week-btn" data-tt-action="prev-week" title="Previous Week" aria-label="Previous Week">‹</button>
-              <span class="nsa-tt-week-label">${escapeHtml(weekRangeLabel)}</span>
-              <button type="button" class="nsa-tt-week-btn" data-tt-action="next-week" title="Next Week" aria-label="Next Week">›</button>
-              ${weekOffset !== 0 ? `<button type="button" class="nsa-tt-today-btn" data-tt-action="this-week">This Week</button>` : ''}
-            </div>
-            <div class="nsa-tt-legend" aria-label="Status color key">
-              <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot present"></span>Present</span>
-              <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot absent"></span>Absent</span>
-              <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot missing"></span>Missing</span>
-              <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot holiday"></span>Holiday</span>
-            </div>
-          ` : `
-            <div class="nsa-tl-heading">Past Attendance Timeline</div>
-          `}
-        </div>
-        <div class="nsa-tt-view-toggle" role="tablist" aria-label="Calendar View Mode">
-          <button type="button" class="nsa-tt-view-btn${viewMode === 'grid' ? ' active' : ''}" data-tt-view="grid">Grid</button>
-          <button type="button" class="nsa-tt-view-btn${viewMode === 'timeline' ? ' active' : ''}" data-tt-view="timeline">
-            Timeline${missingBadgeCount > 0 ? `<span class="nsa-tt-missing-pill">${missingBadgeCount}</span>` : ''}
-          </button>
+          <div class="nsa-tt-week-nav">
+            <button type="button" class="nsa-tt-week-btn" data-tt-action="prev-week" title="Previous Week" aria-label="Previous Week">‹</button>
+            <span class="nsa-tt-week-label">${escapeHtml(weekRangeLabel)}</span>
+            <button type="button" class="nsa-tt-week-btn" data-tt-action="next-week" title="Next Week" aria-label="Next Week">›</button>
+            ${weekOffset !== 0 ? `<button type="button" class="nsa-tt-today-btn" data-tt-action="this-week">This Week</button>` : ''}
+          </div>
+          <div class="nsa-tt-legend" aria-label="Status color key">
+            <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot present"></span>Present</span>
+            <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot absent"></span>Absent</span>
+            <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot missing"></span>Missing</span>
+            <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot holiday"></span>Holiday</span>
+          </div>
         </div>
       </div>
     `;
 
-    const bodyHtml = viewMode === 'timeline'
-      ? renderTimelineHTML(timetableData, activeBatch, opts)
-      : renderTimetableGridHTML(timetableData, activeBatch, opts);
+    const bodyHtml = renderTimetableGridHTML(timetableData, activeBatch, opts);
 
     return `${navBarHtml}${bodyHtml}`;
   }
@@ -1341,7 +1158,6 @@ Include every course appearing in the timetable inside "course_short_names" as "
     validateTimetableSchema,
     buildPrompt,
     renderTimetableGridHTML,
-    renderTimelineHTML,
     renderCalendarViewHTML
   };
 });

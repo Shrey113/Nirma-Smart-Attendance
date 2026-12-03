@@ -654,8 +654,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentBatch = selectedBatch;
     let currentNameMode = nameMode;
     let currentWeekOffset = 0;
-    let currentViewMode = 'grid';
-    let currentTimelineFilter = 'all';
 
     const renderGridOnly = (activeBatch, activeNameMode, animate = true) => {
       const daysEl = document.getElementById('nsa-tt-days-list');
@@ -671,8 +669,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             target: currentTarget,
             nameMode: activeNameMode,
             weekOffset: currentWeekOffset,
-            viewMode: currentViewMode,
-            timelineFilter: currentTimelineFilter,
             calc: window.AttendanceCalculations
           })
         : '<div style="text-align:center; padding:24px; color:#64748b;">Timetable renderer unavailable.</div>';
@@ -688,8 +684,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (payload.action === 'prev-week') currentWeekOffset -= 1;
       else if (payload.action === 'next-week') currentWeekOffset += 1;
       else if (payload.action === 'this-week') currentWeekOffset = 0;
-      else if (payload.viewMode) currentViewMode = payload.viewMode;
-      else if (payload.timelineFilter) currentTimelineFilter = payload.timelineFilter;
       renderGridOnly(currentBatch, currentNameMode, !payload.refreshOnly);
     };
 
@@ -990,17 +984,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         onDashCalendarNavAction({ action: navBtn.getAttribute('data-tt-action') });
         return;
       }
-      const viewBtn = e.target.closest('[data-tt-view]');
-      if (viewBtn && typeof onDashCalendarNavAction === 'function') {
-        onDashCalendarNavAction({ viewMode: viewBtn.getAttribute('data-tt-view') });
-        return;
-      }
-      const filterBtn = e.target.closest('[data-tl-filter]');
-      if (filterBtn && typeof onDashCalendarNavAction === 'function') {
-        onDashCalendarNavAction({ timelineFilter: filterBtn.getAttribute('data-tl-filter') });
-        return;
-      }
-      const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id], .nsa-tl-card-clickable[data-subject-id]');
+      const btn = e.target.closest('.nsa-tt-slot-btn[data-subject-id]');
       const cell = e.target.closest('td[data-cell-subject-id]');
       const subjectId = (btn && btn.getAttribute('data-subject-id')) || (cell && cell.getAttribute('data-cell-subject-id'));
       if (!subjectId) return;
