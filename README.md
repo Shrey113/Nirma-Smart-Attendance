@@ -11,21 +11,25 @@
 </div>
 
 ---
-
 ## 1. Installation & Setup
 
-Choose your preferred installation method:
+Choose your preferred installation method to get started with Nirma Smart Attendance.
 
-| Option | Installation Method | Platform |
+### Desktop Installation
+
+| Method | Description | Guide |
 |---|---|---|
-| 🚀 [Option 1](data/install-chrome-web-store.md) | Direct Chrome Web Store Installation | Desktop |
-| 📦 [Option 2](data/install-manual-zip.md) | Download ZIP & Install Manually | Desktop |
-| 📱 [Option 3](data/install-mobile-browser.md) | Install Through Mobile Browser | Android |
-| 🤖 [Option 4](data/install-android-app.md) | Dedicated Android Application | Android |
+| **Chrome Web Store** | One-click installation with automatic updates | [Get Started →](https://chromewebstore.google.com/detail/nirma-smart-attendance/onagdnciilbhdofbggenacnojlkolibe) |
+| **Manual Installation** | Download and install using the source ZIP | [Get Started →](data/install-manual-zip.md) |
 
-Select an option above to view its installation instructions.
+### Android Installation
 
----
+| Method | Description | Guide |
+|---|---|---|
+| **Mobile Browser** | Install through an extension-compatible browser | [Get Started →](data/install-mobile-browser.md) |
+| **Android Application** | Access MIS through a dedicated Android app | [Get Started →](data/install-android-app.md) |
+
+Select an installation guide above for detailed setup instructions.
 
 ## 2. Preview
 

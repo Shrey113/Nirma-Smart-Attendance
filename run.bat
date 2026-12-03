@@ -112,6 +112,7 @@ call :show_apk_info "%DEBUG_APK%"
 goto :eof
 
 :do_release_only
+call :ensure_release_keystore
 echo.
 echo ^> Syncing extension assets ^& building minified Release APK...
 pushd "%APP_DIR%"
@@ -141,6 +142,7 @@ call :install_and_launch "%DEBUG_APK%"
 goto :eof
 
 :do_release_install
+call :ensure_release_keystore
 echo.
 echo ^> Building minified Release APK...
 pushd "%APP_DIR%"
@@ -163,6 +165,28 @@ if exist "%TARGET_APK%" (
         echo [OK] APK ready: %TARGET_APK% (!KB! KB / %%~zF bytes^)
     )
 )
+goto :eof
+
+:ensure_release_keystore
+if exist "%APP_DIR%\key.properties" goto :eof
+set "KEYSTORE_PATH=%APP_DIR%\release-key.jks"
+set "KEYTOOL_EXE=keytool"
+if defined JAVA_HOME if exist "%JAVA_HOME%\bin\keytool.exe" set "KEYTOOL_EXE=%JAVA_HOME%\bin\keytool.exe"
+if not exist "%KEYSTORE_PATH%" (
+    echo ^> Generating release signing keystore at %KEYSTORE_PATH%...
+    "%KEYTOOL_EXE%" -genkeypair -v -keystore "%KEYSTORE_PATH%" -alias nsa_release -keyalg RSA -keysize 2048 -validity 10000 -storepass nsa_release_2026 -keypass nsa_release_2026 -dname "CN=Nirma Smart Attendance, OU=App, O=Nirma, L=Ahmedabad, S=GJ, C=IN" >nul 2>&1
+    if errorlevel 1 (
+        echo [WARN] keytool failed; Release APK will fall back to debug signing.
+        goto :eof
+    )
+)
+(
+    echo storeFile=../release-key.jks
+    echo storePassword=nsa_release_2026
+    echo keyAlias=nsa_release
+    echo keyPassword=nsa_release_2026
+) > "%APP_DIR%\key.properties"
+echo [OK] Release signing configured: %APP_DIR%\key.properties
 goto :eof
 
 :select_device
