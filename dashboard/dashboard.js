@@ -972,6 +972,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
+      const setSubmitting = (loading) => {
+        calSubmitBtn.disabled = loading;
+        calSubmitBtn.innerHTML = loading
+          ? '<span class="nsa-btn-spinner" aria-hidden="true"></span>Saving...'
+          : 'Submit Timetable';
+      };
+
+      setSubmitting(true);
+
       if (window.AttendanceStorage && typeof window.AttendanceStorage.saveTimetable === 'function') {
         await window.AttendanceStorage.saveTimetable(parsed);
       }
@@ -980,6 +989,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       statusEl.textContent = `Timetable validated and saved! (${validation.totalSessions} sessions across 6 weekdays)`;
 
       setTimeout(() => {
+        setSubmitting(false);
         showDashTimetableView(parsed);
       }, 450);
     });

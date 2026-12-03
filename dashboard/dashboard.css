@@ -1365,6 +1365,10 @@ body {
 }
 
 .nsa-cal-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   padding: 8px 18px;
   border-radius: 8px;
   border: none;
@@ -1373,6 +1377,26 @@ body {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.nsa-cal-submit-btn:disabled {
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
+.nsa-btn-spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: nsaBtnSpin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes nsaBtnSpin {
+  to { transform: rotate(360deg); }
 }
 
 .nsa-tt-top-bar {

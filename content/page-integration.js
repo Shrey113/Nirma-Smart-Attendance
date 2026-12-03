@@ -88,6 +88,11 @@
       const wrapper = document.createElement('div');
       wrapper.id = 'nsa-root-wrapper';
 
+      const now = new Date();
+      const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      const calDayShort = dayNames[now.getDay()];
+      const calDayNum = now.getDate();
+
       wrapper.innerHTML = `
         <!-- Slide-out Drawer Backdrop -->
         <div id="nsa-drawer-overlay"></div>
@@ -153,14 +158,32 @@
           </div>
         </div>
 
-        <!-- Floating Trigger Pill (Bottom-Right) -->
-        <button id="nsa-floating-trigger" class="nsa-floating-pill" type="button" title="Smart Attendance - Leave &amp; Target Calculator">
-          <img src="${chrome.runtime.getURL('assets/icons/icon48.png')}" class="nsa-floating-logo" alt="Logo">
-          <div class="nsa-floating-text">
-            <span class="nsa-floating-title">Smart Attendance</span>
-            <span class="nsa-floating-sub">Leave &amp; Target Calculator</span>
-          </div>
-        </button>
+        <!-- Bottom-Right Floating Dock (Round Calendar Button + Smart Attendance Pill) -->
+        <div id="nsa-floating-dock" class="nsa-floating-dock">
+          <button id="nsa-floating-cal-btn" class="nsa-floating-cal-btn" type="button" title="Open Weekly Timetable" aria-label="Open Weekly Timetable">
+            <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none">
+              <rect x="2" y="4" width="28" height="26" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+              <path d="M2 11C2 7.13401 5.13401 4 9 4H23C26.866 4 30 7.13401 30 11V12.5H2V11Z" fill="url(#nsaCalRedGrad)"/>
+              <rect x="8.5" y="1.5" width="3" height="5" rx="1.5" fill="#475569"/>
+              <rect x="20.5" y="1.5" width="3" height="5" rx="1.5" fill="#475569"/>
+              <text x="16" y="10.3" text-anchor="middle" fill="#ffffff" font-size="6" font-weight="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" letter-spacing="0.4">${calDayShort}</text>
+              <text x="16" y="24.5" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${calDayNum}</text>
+              <defs>
+                <linearGradient id="nsaCalRedGrad" x1="2" y1="4" x2="30" y2="12.5" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#ef4444"/>
+                  <stop offset="1" stop-color="#2563eb"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </button>
+          <button id="nsa-floating-trigger" class="nsa-floating-pill" type="button" title="Smart Attendance - Leave &amp; Target Calculator">
+            <img src="${chrome.runtime.getURL('assets/icons/icon48.png')}" class="nsa-floating-logo" alt="Logo">
+            <div class="nsa-floating-text">
+              <span class="nsa-floating-title">Smart Attendance</span>
+              <span class="nsa-floating-sub">Leave &amp; Target Calculator</span>
+            </div>
+          </button>
+        </div>
 
         <!-- Floating Popup Backdrop Overlay -->
         <div id="nsa-floating-overlay" class="nsa-floating-overlay"></div>
@@ -349,7 +372,7 @@
                 <button id="nsa-calendar-submit-btn" type="button" class="nsa-cal-submit-btn">Submit Timetable</button>
               </div>
             </div>
-            <div class="nsa-cal-footer" id="nsa-cal-footer-view" style="display:none;">
+            <div class="nsa-cal-footer nsa-cal-hidden" id="nsa-cal-footer-view">
               <div class="unified-footer-pill">
                 <span class="footer-made-by-text">Made with <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="#ef4444" stroke="#ef4444" style="vertical-align: -1px; display: inline-block;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by</span>
                 <a href="https://github.com/shrey113" target="_blank" rel="noopener" class="github-log-badge" title="GitHub: shrey113">
@@ -468,9 +491,20 @@
         btnFloatingCalendar.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          const dockTrigger = document.getElementById('nsa-floating-trigger') || btnFloatingCalendar;
+          const dockTrigger = document.getElementById('nsa-floating-cal-btn') || document.getElementById('nsa-floating-trigger') || btnFloatingCalendar;
           this.closeFloatingPopup();
           this.openCalendarModal(dockTrigger);
+        });
+      }
+
+      // Bottom-Right Round Calendar Button
+      const floatingCalBtn = document.getElementById('nsa-floating-cal-btn');
+      if (floatingCalBtn) {
+        floatingCalBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this.closeFloatingPopup();
+          this.openCalendarModal(floatingCalBtn);
         });
       }
 
@@ -575,6 +609,15 @@
               return;
             }
 
+            const setSubmitting = (loading) => {
+              calSubmitBtn.disabled = loading;
+              calSubmitBtn.innerHTML = loading
+                ? '<span class="nsa-btn-spinner" aria-hidden="true"></span>Saving...'
+                : 'Submit Timetable';
+            };
+
+            setSubmitting(true);
+
             if (root.AttendanceStorage && typeof root.AttendanceStorage.saveTimetable === 'function') {
               await root.AttendanceStorage.saveTimetable(parsed);
             }
@@ -583,9 +626,12 @@
             statusEl.textContent = `Timetable validated and saved! (${validation.totalSessions} sessions across 6 weekdays)`;
 
             setTimeout(() => {
+              setSubmitting(false);
               this.showTimetableView(parsed);
             }, 450);
           } catch (err) {
+            calSubmitBtn.disabled = false;
+            calSubmitBtn.textContent = 'Submit Timetable';
             statusEl.className = 'nsa-cal-status error';
             statusEl.textContent = `Error: ${err.message}`;
           }
@@ -778,9 +824,18 @@
       if (loadingView) loadingView.style.display = 'none';
       if (importView) importView.style.display = 'flex';
       if (ttView) ttView.style.display = 'none';
-      if (footerImport) footerImport.style.display = 'flex';
-      if (footerView) footerView.style.display = 'none';
-      if (headerActions) headerActions.style.display = 'none';
+      if (footerImport) {
+        footerImport.classList.remove('nsa-cal-hidden');
+        footerImport.style.setProperty('display', 'flex', 'important');
+      }
+      if (footerView) {
+        footerView.classList.add('nsa-cal-hidden');
+        footerView.style.setProperty('display', 'none', 'important');
+      }
+      if (headerActions) {
+        headerActions.classList.add('nsa-cal-hidden');
+        headerActions.style.setProperty('display', 'none', 'important');
+      }
       if (branchBadge) branchBadge.style.display = 'none';
       if (cfgMenu) cfgMenu.classList.remove('open');
       if (titleEl) titleEl.textContent = 'Sync Weekly Timetable';
@@ -803,9 +858,18 @@
       if (loadingView) loadingView.style.display = 'none';
       if (importView) importView.style.display = 'none';
       if (ttView) ttView.style.display = 'flex';
-      if (footerImport) footerImport.style.display = 'none';
-      if (footerView) footerView.style.display = 'flex';
-      if (headerActions) headerActions.style.display = 'flex';
+      if (footerImport) {
+        footerImport.classList.add('nsa-cal-hidden');
+        footerImport.style.setProperty('display', 'none', 'important');
+      }
+      if (footerView) {
+        footerView.classList.remove('nsa-cal-hidden');
+        footerView.style.setProperty('display', 'flex', 'important');
+      }
+      if (headerActions) {
+        headerActions.classList.remove('nsa-cal-hidden');
+        headerActions.style.setProperty('display', 'flex', 'important');
+      }
       if (titleEl) titleEl.textContent = 'Weekly Timetable';
       if (subEl) subEl.textContent = timetableData.timetable_title || 'Synced Class Schedule';
       if (branchBadge) {

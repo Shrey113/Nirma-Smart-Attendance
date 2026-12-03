@@ -31,20 +31,64 @@
   };
 
   const isChromeStorageAvailable = () => {
-    return typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
+    try {
+      return typeof chrome !== 'undefined' &&
+        chrome.runtime &&
+        Boolean(chrome.runtime.id) &&
+        chrome.storage &&
+        Boolean(chrome.storage.local);
+    } catch (e) {
+      return false;
+    }
   };
+
+  async function safeStorageGet(keys) {
+    if (isChromeStorageAvailable()) {
+      try {
+        return await chrome.storage.local.get(keys);
+      } catch (e) {
+        // Fallback to localStorage if extension context was invalidated on reload
+      }
+    }
+    const out = {};
+    (Array.isArray(keys) ? keys : [keys]).forEach(k => {
+      try {
+        const raw = localStorage.getItem(k);
+        if (raw !== null) {
+          try {
+            out[k] = JSON.parse(raw);
+          } catch (parseErr) {
+            out[k] = raw;
+          }
+        }
+      } catch (e) {}
+    });
+    return out;
+  }
+
+  async function safeStorageSet(items) {
+    if (isChromeStorageAvailable()) {
+      try {
+        await chrome.storage.local.set(items);
+        return;
+      } catch (e) {
+        // Fallback to localStorage if extension context was invalidated on reload
+      }
+    }
+    Object.entries(items || {}).forEach(([k, v]) => {
+      try {
+        localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+      } catch (e) {}
+    });
+  }
 
   const Storage = {
     /**
      * Get user target percentage (default: 85)
      */
     async getTargetPercentage() {
-      if (isChromeStorageAvailable()) {
-        const res = await chrome.storage.local.get([STORAGE_KEYS.TARGET_PERCENTAGE]);
-        return Number(res[STORAGE_KEYS.TARGET_PERCENTAGE]) || DEFAULT_SETTINGS.targetPercentage;
-      }
-      const val = localStorage.getItem(STORAGE_KEYS.TARGET_PERCENTAGE);
-      return Number(val) || DEFAULT_SETTINGS.targetPercentage;
+      const res = await safeStorageGet([STORAGE_KEYS.TARGET_PERCENTAGE]);
+      return Number(res[STORAGE_KEYS.TARGET_PERCENTAGE]) || DEFAULT_SETTINGS.targetPercentage;
     },
 
     /**
@@ -52,11 +96,7 @@
      */
     async setTargetPercentage(target) {
       const num = Number(target) || 75;
-      if (isChromeStorageAvailable()) {
-        await chrome.storage.local.set({ [STORAGE_KEYS.TARGET_PERCENTAGE]: num });
-      } else {
-        localStorage.setItem(STORAGE_KEYS.TARGET_PERCENTAGE, String(num));
-      }
+      await safeStorageSet({ [STORAGE_KEYS.TARGET_PERCENTAGE]: num });
       return num;
     },
 
@@ -68,33 +108,20 @@
         [STORAGE_KEYS.ATTENDANCE_CACHE]: records,
         [STORAGE_KEYS.LAST_UPDATED]: new Date().toISOString()
       };
-      if (isChromeStorageAvailable()) {
-        await chrome.storage.local.set(payload);
-      } else {
-        localStorage.setItem(STORAGE_KEYS.ATTENDANCE_CACHE, JSON.stringify(records));
-        localStorage.setItem(STORAGE_KEYS.LAST_UPDATED, payload[STORAGE_KEYS.LAST_UPDATED]);
-      }
+      await safeStorageSet(payload);
     },
 
     /**
      * Get cached attendance data
      */
     async getAttendanceData() {
-      if (isChromeStorageAvailable()) {
-        const res = await chrome.storage.local.get([
-          STORAGE_KEYS.ATTENDANCE_CACHE,
-          STORAGE_KEYS.LAST_UPDATED
-        ]);
-        return {
-          records: res[STORAGE_KEYS.ATTENDANCE_CACHE] || [],
-          lastUpdated: res[STORAGE_KEYS.LAST_UPDATED] || null
-        };
-      }
-      const raw = localStorage.getItem(STORAGE_KEYS.ATTENDANCE_CACHE);
-      const lastUpdated = localStorage.getItem(STORAGE_KEYS.LAST_UPDATED);
+      const res = await safeStorageGet([
+        STORAGE_KEYS.ATTENDANCE_CACHE,
+        STORAGE_KEYS.LAST_UPDATED
+      ]);
       return {
-        records: raw ? JSON.parse(raw) : [],
-        lastUpdated
+        records: res[STORAGE_KEYS.ATTENDANCE_CACHE] || [],
+        lastUpdated: res[STORAGE_KEYS.LAST_UPDATED] || null
       };
     },
 
@@ -102,12 +129,8 @@
      * Get settings
      */
     async getSettings() {
-      if (isChromeStorageAvailable()) {
-        const res = await chrome.storage.local.get([STORAGE_KEYS.SETTINGS]);
-        return Object.assign({}, DEFAULT_SETTINGS, res[STORAGE_KEYS.SETTINGS] || {});
-      }
-      const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-      return Object.assign({}, DEFAULT_SETTINGS, raw ? JSON.parse(raw) : {});
+      const res = await safeStorageGet([STORAGE_KEYS.SETTINGS]);
+      return Object.assign({}, DEFAULT_SETTINGS, res[STORAGE_KEYS.SETTINGS] || {});
     },
 
     /**
@@ -116,11 +139,7 @@
     async saveSettings(newSettings) {
       const current = await this.getSettings();
       const merged = Object.assign({}, current, newSettings);
-      if (isChromeStorageAvailable()) {
-        await chrome.storage.local.set({ [STORAGE_KEYS.SETTINGS]: merged });
-      } else {
-        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(merged));
-      }
+      await safeStorageSet({ [STORAGE_KEYS.SETTINGS]: merged });
       return merged;
     },
 
@@ -131,11 +150,7 @@
       if (!subjectId || !details) return {};
       const current = await this.getCourseDetails();
       current[subjectId] = details;
-      if (isChromeStorageAvailable()) {
-        await chrome.storage.local.set({ [STORAGE_KEYS.COURSE_DETAILS]: current });
-      } else {
-        localStorage.setItem(STORAGE_KEYS.COURSE_DETAILS, JSON.stringify(current));
-      }
+      await safeStorageSet({ [STORAGE_KEYS.COURSE_DETAILS]: current });
       return current;
     },
 
@@ -143,12 +158,8 @@
      * Get all saved per-course Details metadata
      */
     async getCourseDetails() {
-      if (isChromeStorageAvailable()) {
-        const res = await chrome.storage.local.get([STORAGE_KEYS.COURSE_DETAILS]);
-        return res[STORAGE_KEYS.COURSE_DETAILS] || {};
-      }
-      const raw = localStorage.getItem(STORAGE_KEYS.COURSE_DETAILS);
-      return raw ? JSON.parse(raw) : {};
+      const res = await safeStorageGet([STORAGE_KEYS.COURSE_DETAILS]);
+      return res[STORAGE_KEYS.COURSE_DETAILS] || {};
     },
 
     /**
@@ -159,11 +170,7 @@
         data: timetableObj,
         updatedAt: new Date().toISOString()
       };
-      if (isChromeStorageAvailable()) {
-        await chrome.storage.local.set({ [STORAGE_KEYS.TIMETABLE]: payload });
-      } else {
-        localStorage.setItem(STORAGE_KEYS.TIMETABLE, JSON.stringify(payload));
-      }
+      await safeStorageSet({ [STORAGE_KEYS.TIMETABLE]: payload });
       return payload;
     },
 
@@ -171,12 +178,8 @@
      * Get saved weekly timetable JSON
      */
     async getTimetable() {
-      if (isChromeStorageAvailable()) {
-        const res = await chrome.storage.local.get([STORAGE_KEYS.TIMETABLE]);
-        return res[STORAGE_KEYS.TIMETABLE] || null;
-      }
-      const raw = localStorage.getItem(STORAGE_KEYS.TIMETABLE);
-      return raw ? JSON.parse(raw) : null;
+      const res = await safeStorageGet([STORAGE_KEYS.TIMETABLE]);
+      return res[STORAGE_KEYS.TIMETABLE] || null;
     },
 
     /**
@@ -184,11 +187,7 @@
      */
     async saveSelectedBatch(batch) {
       const val = String(batch || 'ALL');
-      if (isChromeStorageAvailable()) {
-        await chrome.storage.local.set({ [STORAGE_KEYS.SELECTED_BATCH]: val });
-      } else {
-        localStorage.setItem(STORAGE_KEYS.SELECTED_BATCH, val);
-      }
+      await safeStorageSet({ [STORAGE_KEYS.SELECTED_BATCH]: val });
       return val;
     },
 
@@ -196,11 +195,8 @@
      * Get selected practical batch preference (default: "ALL")
      */
     async getSelectedBatch() {
-      if (isChromeStorageAvailable()) {
-        const res = await chrome.storage.local.get([STORAGE_KEYS.SELECTED_BATCH]);
-        return res[STORAGE_KEYS.SELECTED_BATCH] || 'ALL';
-      }
-      return localStorage.getItem(STORAGE_KEYS.SELECTED_BATCH) || 'ALL';
+      const res = await safeStorageGet([STORAGE_KEYS.SELECTED_BATCH]);
+      return res[STORAGE_KEYS.SELECTED_BATCH] || 'ALL';
     },
 
     /**
@@ -211,11 +207,7 @@
       const serverMs = Date.parse(serverDateHeader);
       if (isNaN(serverMs)) return 0;
       const offsetMs = serverMs - Date.now();
-      if (isChromeStorageAvailable()) {
-        await chrome.storage.local.set({ [STORAGE_KEYS.SERVER_TIME_OFFSET]: offsetMs });
-      } else {
-        localStorage.setItem(STORAGE_KEYS.SERVER_TIME_OFFSET, String(offsetMs));
-      }
+      await safeStorageSet({ [STORAGE_KEYS.SERVER_TIME_OFFSET]: offsetMs });
       return offsetMs;
     },
 
@@ -223,13 +215,8 @@
      * Get current Date adjusted by cached server time offset
      */
     async getServerNow() {
-      let offsetMs = 0;
-      if (isChromeStorageAvailable()) {
-        const res = await chrome.storage.local.get([STORAGE_KEYS.SERVER_TIME_OFFSET]);
-        offsetMs = Number(res[STORAGE_KEYS.SERVER_TIME_OFFSET]) || 0;
-      } else {
-        offsetMs = Number(localStorage.getItem(STORAGE_KEYS.SERVER_TIME_OFFSET)) || 0;
-      }
+      const res = await safeStorageGet([STORAGE_KEYS.SERVER_TIME_OFFSET]);
+      const offsetMs = Number(res[STORAGE_KEYS.SERVER_TIME_OFFSET]) || 0;
       return new Date(Date.now() + offsetMs);
     },
 
@@ -238,11 +225,7 @@
      */
     async saveTimetableNameMode(mode) {
       const val = mode === 'full' ? 'full' : 'short';
-      if (isChromeStorageAvailable()) {
-        await chrome.storage.local.set({ [STORAGE_KEYS.TIMETABLE_NAME_MODE]: val });
-      } else {
-        localStorage.setItem(STORAGE_KEYS.TIMETABLE_NAME_MODE, val);
-      }
+      await safeStorageSet({ [STORAGE_KEYS.TIMETABLE_NAME_MODE]: val });
       return val;
     },
 
@@ -250,11 +233,8 @@
      * Get timetable display name mode (default "short")
      */
     async getTimetableNameMode() {
-      if (isChromeStorageAvailable()) {
-        const res = await chrome.storage.local.get([STORAGE_KEYS.TIMETABLE_NAME_MODE]);
-        return res[STORAGE_KEYS.TIMETABLE_NAME_MODE] === 'full' ? 'full' : 'short';
-      }
-      return localStorage.getItem(STORAGE_KEYS.TIMETABLE_NAME_MODE) === 'full' ? 'full' : 'short';
+      const res = await safeStorageGet([STORAGE_KEYS.TIMETABLE_NAME_MODE]);
+      return res[STORAGE_KEYS.TIMETABLE_NAME_MODE] === 'full' ? 'full' : 'short';
     }
   };
 

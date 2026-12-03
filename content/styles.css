@@ -923,13 +923,50 @@ select[name*="length"] {
    Bottom-Right Floating Trigger Pill & In-Page Popup
    ========================================================================== */
 
-/* Floating Trigger Pill */
-#nsa-root-wrapper .nsa-floating-pill,
-.nsa-floating-pill {
+/* Floating Dock (Round Calendar Button + Trigger Pill) */
+#nsa-root-wrapper .nsa-floating-dock,
+.nsa-floating-dock {
   position: fixed !important;
   bottom: 20px !important;
   right: 20px !important;
   z-index: 999990 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+#nsa-root-wrapper .nsa-floating-cal-btn,
+.nsa-floating-cal-btn {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #2563eb !important;
+  border: 1px solid rgba(203, 213, 225, 0.9) !important;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+#nsa-root-wrapper .nsa-floating-cal-btn:hover,
+.nsa-floating-cal-btn:hover {
+  box-shadow: 0 8px 25px rgba(15, 23, 42, 0.18), 0 3px 8px rgba(15, 23, 42, 0.1) !important;
+  border-color: #94a3b8 !important;
+}
+
+#nsa-root-wrapper .nsa-floating-cal-btn:active,
+.nsa-floating-cal-btn:active {
+  transform: scale(0.95) !important;
+}
+
+/* Floating Trigger Pill */
+#nsa-root-wrapper .nsa-floating-pill,
+.nsa-floating-pill {
+  position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 10px !important;
@@ -941,14 +978,13 @@ select[name*="length"] {
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.08) !important;
   cursor: pointer !important;
   user-select: none !important;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease !important;
   font-family: var(--nsa-font) !important;
   line-height: 1 !important;
 }
 
 #nsa-root-wrapper .nsa-floating-pill:hover,
 .nsa-floating-pill:hover {
-  transform: translateY(-2px) !important;
   box-shadow: 0 8px 25px rgba(15, 23, 42, 0.18), 0 3px 8px rgba(15, 23, 42, 0.1) !important;
   border-color: #94a3b8 !important;
 }
@@ -1350,10 +1386,21 @@ select[name*="length"] {
 
 /* Mobile & Small Screen Responsiveness */
 @media (max-width: 600px) {
-  #nsa-root-wrapper .nsa-floating-pill,
-  .nsa-floating-pill {
+  #nsa-root-wrapper .nsa-floating-dock,
+  .nsa-floating-dock {
     bottom: 12px !important;
     right: 12px !important;
+    gap: 6px !important;
+  }
+
+  #nsa-root-wrapper .nsa-floating-cal-btn,
+  .nsa-floating-cal-btn {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  #nsa-root-wrapper .nsa-floating-pill,
+  .nsa-floating-pill {
     padding: 5px 12px 5px 6px !important;
     gap: 8px !important;
   }
@@ -1517,6 +1564,10 @@ select[name*="length"] {
   display: flex !important;
   align-items: center !important;
   gap: 6px !important;
+}
+
+.nsa-tt-header-actions.nsa-cal-hidden {
+  display: none !important;
 }
 
 .nsa-cal-icon-btn {
@@ -1861,6 +1912,10 @@ select[name*="length"] {
   flex-shrink: 0 !important;
 }
 
+.nsa-cal-footer.nsa-cal-hidden {
+  display: none !important;
+}
+
 .nsa-cal-footer-actions {
   display: flex !important;
   align-items: center !important;
@@ -1880,6 +1935,10 @@ select[name*="length"] {
 }
 
 .nsa-cal-submit-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
   padding: 8px 18px !important;
   border-radius: 8px !important;
   border: none !important;
@@ -1888,6 +1947,26 @@ select[name*="length"] {
   font-size: 12.5px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
+  transition: opacity 0.15s ease, background-color 0.15s ease !important;
+}
+
+.nsa-cal-submit-btn:disabled {
+  opacity: 0.78 !important;
+  cursor: not-allowed !important;
+}
+
+.nsa-btn-spinner {
+  width: 13px !important;
+  height: 13px !important;
+  border: 2px solid rgba(255, 255, 255, 0.35) !important;
+  border-top-color: #ffffff !important;
+  border-radius: 50% !important;
+  animation: nsaBtnSpin 0.7s linear infinite !important;
+  flex-shrink: 0 !important;
+}
+
+@keyframes nsaBtnSpin {
+  to { transform: rotate(360deg); }
 }
 
 .nsa-cal-submit-btn:hover {

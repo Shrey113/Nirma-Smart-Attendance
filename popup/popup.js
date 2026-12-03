@@ -160,6 +160,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         files: [
           'utils/calculations.js',
           'utils/storage.js',
+          'utils/timetable.js',
           'content/attendance-detector.js',
           'content/attendance-calculator.js',
           'content/page-integration.js'
@@ -168,6 +169,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       setTimeout(() => {
         chrome.tabs.sendMessage(tabId, { action: 'GET_ATTENDANCE_DATA' }, (resp) => {
+          if (chrome.runtime.lastError) {
+            renderFromStorageFallback();
+            return;
+          }
           if (resp && resp.records && resp.records.length > 0) {
             renderPopupView(resp.records);
           } else {

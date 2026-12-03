@@ -359,7 +359,6 @@ Include every course appearing in the timetable inside "course_short_names" as "
 
     let html = `
       <div class="nsa-tt-grid-wrapper">
-        ${timetableData.branch ? `<div class="nsa-tt-grid-branch">Branch: ${escapeHtml(timetableData.branch)}</div>` : ''}
         <div class="nsa-tt-grid-scroll">
           <table class="nsa-tt-grid-table">
             <thead>
