@@ -1,5 +1,6 @@
 package com.shrey.nirmasmartattendance
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
@@ -18,6 +19,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.animation.DecelerateInterpolator
 import android.webkit.URLUtil
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -66,6 +68,9 @@ class MainActivity : Activity() {
     private var nextTabId = 1
     private var installedExtension: WebExtension? = null
     private var isFullScreen = false
+    private var isOverlayOpen = false
+    private var isTopBarHidden = false
+    private var topBarAnimator: ValueAnimator? = null
 
     private var pendingFilePrompt: GeckoSession.PromptDelegate.FilePrompt? = null
     private var pendingFileResult: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? = null
@@ -148,6 +153,22 @@ class MainActivity : Activity() {
                 { ext ->
                     runOnUiThread {
                         installedExtension = ext
+                        ext?.setMessageDelegate(object : WebExtension.MessageDelegate {
+                            override fun onMessage(
+                                nativeApp: String,
+                                message: Any,
+                                sender: WebExtension.MessageSender
+                            ): GeckoResult<Any?>? {
+                                if (message is Map<*, *> && message["type"] == "OVERLAY_STATE") {
+                                    val open = message["open"] as? Boolean ?: false
+                                    runOnUiThread {
+                                        isOverlayOpen = open
+                                        syncTopBarVisibility(animate = true)
+                                    }
+                                }
+                                return GeckoResult.fromValue(null)
+                            }
+                        }, "nsa_app")
                         ext?.setTabDelegate(object : WebExtension.TabDelegate {
                             override fun onNewTab(
                                 source: WebExtension,
@@ -337,6 +358,56 @@ class MainActivity : Activity() {
         } else {
             val host = runCatching { Uri.parse(tab.url).host }.getOrNull()
             if (!host.isNullOrBlank()) host else tab.url
+        }
+        syncTopBarVisibility(animate = true)
+    }
+
+    private fun syncTopBarVisibility(animate: Boolean) {
+        val onExtensionPage = activeTab()?.url?.startsWith("moz-extension://") == true
+        val shouldHide = isFullScreen || isOverlayOpen || onExtensionPage
+        if (shouldHide == isTopBarHidden) return
+        isTopBarHidden = shouldHide
+
+        val fullHeight = dp(46) + 1
+        topBarAnimator?.cancel()
+
+        if (!animate) {
+            topBarContainer.layoutParams = topBarContainer.layoutParams.apply {
+                height = if (shouldHide) 0 else fullHeight
+            }
+            topBarContainer.alpha = if (shouldHide) 0f else 1f
+            topBarContainer.translationY = if (shouldHide) -dp(14).toFloat() else 0f
+            topBarContainer.visibility = if (shouldHide) View.GONE else View.VISIBLE
+            topBarContainer.requestLayout()
+            return
+        }
+
+        if (!shouldHide) {
+            topBarContainer.visibility = View.VISIBLE
+        }
+        val startHeight = if (topBarContainer.visibility == View.GONE) 0 else topBarContainer.height.takeIf { it > 0 } ?: if (shouldHide) fullHeight else 0
+        val endHeight = if (shouldHide) 0 else fullHeight
+        val startAlpha = topBarContainer.alpha
+        val endAlpha = if (shouldHide) 0f else 1f
+        val startY = topBarContainer.translationY
+        val endY = if (shouldHide) -dp(14).toFloat() else 0f
+
+        topBarAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 230L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { anim ->
+                val t = anim.animatedValue as Float
+                topBarContainer.layoutParams = topBarContainer.layoutParams.apply {
+                    height = (startHeight + (endHeight - startHeight) * t).toInt()
+                }
+                topBarContainer.alpha = startAlpha + (endAlpha - startAlpha) * t
+                topBarContainer.translationY = startY + (endY - startY) * t
+                topBarContainer.requestLayout()
+                if (t >= 1f && shouldHide) {
+                    topBarContainer.visibility = View.GONE
+                }
+            }
+            start()
         }
     }
 
@@ -649,7 +720,7 @@ class MainActivity : Activity() {
 
     private fun setFullScreen(enable: Boolean) {
         isFullScreen = enable
-        topBarContainer.visibility = if (enable) View.GONE else View.VISIBLE
+        syncTopBarVisibility(animate = true)
         fullscreenExitBtn.visibility = if (enable) View.VISIBLE else View.GONE
         rootLayout.fitsSystemWindows = !enable
         rootLayout.requestApplyInsets()

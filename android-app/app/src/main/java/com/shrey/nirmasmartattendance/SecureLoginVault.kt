@@ -8,6 +8,7 @@ import android.hardware.biometrics.BiometricPrompt
 import android.net.Uri
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.SystemClock
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -105,6 +106,39 @@ class SecureLoginVault(private val appContext: Context) {
             return
         }
 
+        val now = SystemClock.elapsedRealtime()
+        if (lastDeniedElapsedMs > 0L && (now - lastDeniedElapsedMs) < DENY_COOLDOWN_MS) {
+            onDenied()
+            return
+        }
+
+        synchronized(unlockLock) {
+            pendingCallbacks.add(onUnlocked to onDenied)
+            if (isUnlockInProgress) {
+                return
+            }
+            isUnlockInProgress = true
+        }
+
+        val finishSuccess: () -> Unit = {
+            isUnlockedForSession = true
+            lastDeniedElapsedMs = 0L
+            val callbacks = synchronized(unlockLock) {
+                isUnlockInProgress = false
+                pendingCallbacks.toList().also { pendingCallbacks.clear() }
+            }
+            callbacks.forEach { it.first() }
+        }
+
+        val finishDenied: () -> Unit = {
+            lastDeniedElapsedMs = SystemClock.elapsedRealtime()
+            val callbacks = synchronized(unlockLock) {
+                isUnlockInProgress = false
+                pendingCallbacks.toList().also { pendingCallbacks.clear() }
+            }
+            callbacks.forEach { it.second() }
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val canUseBiometric = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val bm = activity.getSystemService(BiometricManager::class.java)
@@ -129,7 +163,7 @@ class SecureLoginVault(private val appContext: Context) {
                     )
                 } else {
                     builder.setNegativeButton("Cancel", activity.mainExecutor) { _, _ ->
-                        onDenied()
+                        finishDenied()
                     }
                 }
 
@@ -139,12 +173,11 @@ class SecureLoginVault(private val appContext: Context) {
                     activity.mainExecutor,
                     object : BiometricPrompt.AuthenticationCallback() {
                         override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
-                            isUnlockedForSession = true
-                            onUnlocked()
+                            finishSuccess()
                         }
 
                         override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
-                            onDenied()
+                            finishDenied()
                         }
 
                         override fun onAuthenticationFailed() {
@@ -161,11 +194,8 @@ class SecureLoginVault(private val appContext: Context) {
             @Suppress("DEPRECATION")
             val intent = km.createConfirmDeviceCredentialIntent("Unlock Saved Passwords", reason)
             if (intent != null) {
-                pendingUnlockSuccess = {
-                    isUnlockedForSession = true
-                    onUnlocked()
-                }
-                pendingUnlockDenied = onDenied
+                pendingUnlockSuccess = finishSuccess
+                pendingUnlockDenied = finishDenied
                 @Suppress("DEPRECATION")
                 activity.startActivityForResult(intent, UNLOCK_CREDENTIAL_REQ)
                 return
@@ -173,8 +203,7 @@ class SecureLoginVault(private val appContext: Context) {
         }
 
         // Device has no lock screen configured
-        isUnlockedForSession = true
-        onUnlocked()
+        finishSuccess()
     }
 
     fun handleCredentialActivityResult(resultCode: Int) {
@@ -284,6 +313,12 @@ class SecureLoginVault(private val appContext: Context) {
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
         private const val KEY_ALIAS = "nsa_password_vault_key"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val DENY_COOLDOWN_MS = 20_000L
+
+        private val unlockLock = Any()
+        private var isUnlockInProgress = false
+        private var lastDeniedElapsedMs = 0L
+        private val pendingCallbacks = mutableListOf<Pair<() -> Unit, () -> Unit>>()
 
         private var pendingUnlockSuccess: (() -> Unit)? = null
         private var pendingUnlockDenied: (() -> Unit)? = null

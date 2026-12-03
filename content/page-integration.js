@@ -1089,10 +1089,15 @@
         if (content) {
           content.scrollTop = 0;
         }
+        if (!this._drawerHistoryPushed && window.history && typeof window.history.pushState === 'function') {
+          this._drawerHistoryPushed = true;
+          try { window.history.pushState({ nsaDrawerOpen: true }, ''); } catch (_) {}
+        }
+        this.notifyNativeOverlayState();
       }
     }
 
-    closeDrawer() {
+    closeDrawer(fromPopState = false) {
       const dConfigMenu = document.getElementById('nsa-drawer-config-menu');
       const dConfigBtn = document.getElementById('nsa-drawer-config-btn');
       if (dConfigMenu) dConfigMenu.classList.remove('open');
@@ -1105,6 +1110,28 @@
         this.isDrawerOpen = false;
         this.drawerRenderedOnce = false;
       }
+      if (!fromPopState && this._drawerHistoryPushed && window.history && typeof window.history.back === 'function') {
+        this._drawerHistoryPushed = false;
+        try { window.history.back(); } catch (_) {}
+      } else {
+        this._drawerHistoryPushed = false;
+      }
+      this.notifyNativeOverlayState();
+    }
+
+    notifyNativeOverlayState() {
+      if (typeof chrome === 'undefined' || !chrome.runtime || typeof chrome.runtime.sendMessage !== 'function') return;
+      const calEl = document.getElementById('nsa-calendar-overlay');
+      const drawerEl = document.getElementById('nsa-drawer');
+      const isOpen = Boolean(
+        (calEl && calEl.classList.contains('open')) ||
+        (drawerEl && drawerEl.classList.contains('nsa-open'))
+      );
+      try {
+        chrome.runtime.sendMessage({ action: 'NSA_OVERLAY_STATE', open: isOpen }, () => {
+          void (chrome.runtime && chrome.runtime.lastError);
+        });
+      } catch (_) {}
     }
 
     escapeHtml(str) {
@@ -1395,6 +1422,7 @@
         this._calHistoryPushed = true;
         try { window.history.pushState({ nsaCalendarOpen: true }, ''); } catch (_) {}
       }
+      this.notifyNativeOverlayState();
 
       if (reducedMotion) {
         overlay.classList.add('nsa-visible');
@@ -1449,6 +1477,7 @@
       const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reducedMotion || !modalEl) {
         overlay.classList.remove('nsa-visible', 'open');
+        this.notifyNativeOverlayState();
         return;
       }
 
@@ -1475,6 +1504,7 @@
         modalEl.style.transition = '';
         modalEl.style.transform = '';
         modalEl.style.opacity = '';
+        this.notifyNativeOverlayState();
       }, 370);
     }
 
@@ -2021,6 +2051,12 @@
           if (calOverlay && calOverlay.classList.contains('open')) {
             this._calHistoryPushed = false;
             this.closeCalendarModal(true);
+            return;
+          }
+          const drawerEl = document.getElementById('nsa-drawer');
+          if (drawerEl && drawerEl.classList.contains('nsa-open')) {
+            this._drawerHistoryPushed = false;
+            this.closeDrawer(true);
           }
         });
       }

@@ -42,6 +42,8 @@ val syncExtensionAssets by tasks.registering(Sync::class) {
             @Suppress("UNCHECKED_CAST")
             val perms = (parsed["permissions"] as? Collection<String>)?.toMutableList() ?: mutableListOf()
             if (!perms.contains("tabs")) perms.add("tabs")
+            if (!perms.contains("geckoViewAddons")) perms.add("geckoViewAddons")
+            if (!perms.contains("nativeMessaging")) perms.add("nativeMessaging")
             parsed["permissions"] = perms
 
             @Suppress("UNCHECKED_CAST")
