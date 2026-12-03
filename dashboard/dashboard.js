@@ -4,7 +4,8 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const dashTargetSelect = document.getElementById('dashTargetSelect');
+  const dashTargetSeg = document.getElementById('dashTargetSeg');
+  const dashTabsSeg = document.getElementById('dashTabsSeg');
   const courseSearchInput = document.getElementById('courseSearchInput');
   const attendanceTableBody = document.getElementById('attendanceTableBody');
 
@@ -18,18 +19,45 @@ document.addEventListener('DOMContentLoaded', async () => {
   let searchQuery = '';
   let rowSimulations = {}; // { [id]: { miss: 0, attend: 0 } }
 
+  const syncDashSegThumb = (container) => {
+    if (!container) return;
+    const thumb = container.querySelector('.nsa-seg-thumb');
+    const activeBtn = container.querySelector('.active');
+    if (thumb && activeBtn && activeBtn.offsetWidth > 0) {
+      thumb.style.width = `${activeBtn.offsetWidth}px`;
+      thumb.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    }
+  };
+
+  const syncDashTargetSeg = (targetVal) => {
+    if (!dashTargetSeg) return;
+    dashTargetSeg.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+      if (Number(btn.getAttribute('data-target')) === targetVal) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+    syncDashSegThumb(dashTargetSeg);
+  };
+
   // Load target preference
   if (window.AttendanceStorage) {
     currentTarget = await window.AttendanceStorage.getTargetPercentage();
   }
-  if (dashTargetSelect) {
-    dashTargetSelect.value = String(currentTarget);
-    dashTargetSelect.addEventListener('change', async (e) => {
-      currentTarget = Number(e.target.value);
-      if (window.AttendanceStorage) {
-        await window.AttendanceStorage.setTargetPercentage(currentTarget);
-      }
-      renderDashboard();
+  syncDashTargetSeg(currentTarget);
+  requestAnimationFrame(() => {
+    syncDashSegThumb(dashTargetSeg);
+    syncDashSegThumb(dashTabsSeg);
+  });
+
+  if (dashTargetSeg) {
+    dashTargetSeg.querySelectorAll('.nsa-batch-pill').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        currentTarget = Number(btn.getAttribute('data-target'));
+        syncDashTargetSeg(currentTarget);
+        if (window.AttendanceStorage) {
+          await window.AttendanceStorage.setTargetPercentage(currentTarget);
+        }
+        renderDashboard();
+      });
     });
   }
 
@@ -249,9 +277,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.nsa-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
+      syncDashSegThumb(dashTabsSeg);
       currentTab = tab.getAttribute('data-tab');
       renderTableRows();
     });
+  });
+
+  window.addEventListener('resize', () => {
+    syncDashSegThumb(dashTargetSeg);
+    syncDashSegThumb(dashTabsSeg);
   });
 
   // Search input

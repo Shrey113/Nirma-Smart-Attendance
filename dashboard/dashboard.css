@@ -92,15 +92,19 @@ body {
 }
 
 .nsa-target-control {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: var(--gray-100);
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
+  gap: 10px;
+}
+
+.nsa-target-label {
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--gray-700);
+}
+
+.nsa-dash-target-seg {
+  min-width: 224px;
 }
 
 .nsa-select {
@@ -447,42 +451,73 @@ body {
 }
 
 .nsa-tabs {
-  display: flex;
-  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.nsa-dash-tabs-seg {
+  position: relative;
+  width: auto;
+  background: #f1f5f9;
+  border-radius: 10px;
+  padding: 4px;
 }
 
 .nsa-tab {
-  padding: 6px 14px;
+  position: relative;
+  z-index: 1;
+  padding: 6px 13px;
   font-size: 12.5px;
   font-weight: 600;
-  border-radius: 8px;
-  background: var(--gray-100);
-  border: 1px solid var(--gray-200);
-  color: var(--gray-700);
+  border-radius: 7px;
+  background: transparent;
+  border: none;
+  color: #475569;
   cursor: pointer;
+  transition: color 0.15s ease;
+  white-space: nowrap;
+}
+
+.nsa-tab:hover {
+  color: var(--gray-900);
 }
 
 .nsa-tab.active {
-  background: var(--gray-900);
-  color: #ffffff;
-  border-color: var(--gray-900);
+  background: transparent;
+  color: var(--gray-900);
+  font-weight: 700;
 }
 
 .nsa-search-wrapper {
+  position: relative;
   min-width: 280px;
+}
+
+.nsa-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
 }
 
 .nsa-search-input {
   width: 100%;
-  padding: 7px 12px;
+  padding: 8px 12px 8px 34px;
   border: 1px solid var(--gray-300);
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 13px;
+  background: var(--gray-50);
   outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .nsa-search-input:focus {
   border-color: var(--primary);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
 .nsa-table-responsive {
