@@ -1,11 +1,12 @@
 package com.shrey.nirmasmartattendance
 
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -19,7 +20,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
-import android.view.animation.DecelerateInterpolator
 import android.webkit.URLUtil
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -30,6 +30,11 @@ import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.Autocomplete
 import org.mozilla.geckoview.GeckoResult
@@ -46,7 +51,7 @@ class MainActivity : Activity() {
     private data class BrowserTab(
         val id: Int,
         val session: GeckoSession,
-        var title: String = "Nirma MIS",
+        var title: String = "",
         var url: String = PORTAL_URL,
         var canGoBack: Boolean = false
     )
@@ -57,20 +62,22 @@ class MainActivity : Activity() {
     private lateinit var runtime: GeckoRuntime
     private lateinit var loginVault: SecureLoginVault
     private lateinit var progressBar: ProgressBar
+    private lateinit var siteIconView: ImageView
     private lateinit var titleView: TextView
     private lateinit var subtitleView: TextView
     private lateinit var backButton: ImageButton
     private lateinit var moreButton: ImageButton
     private lateinit var fullscreenExitBtn: ImageButton
 
+    private val faviconExecutor = Executors.newSingleThreadExecutor()
+    private val faviconCache = ConcurrentHashMap<String, Bitmap>()
+    private val faviconInFlight = ConcurrentHashMap.newKeySet<String>()
+
     private val tabs = mutableListOf<BrowserTab>()
     private var activeTabIndex = -1
     private var nextTabId = 1
     private var installedExtension: WebExtension? = null
     private var isFullScreen = false
-    private var isOverlayOpen = false
-    private var isTopBarHidden = false
-    private var topBarAnimator: ValueAnimator? = null
 
     private var pendingFilePrompt: GeckoSession.PromptDelegate.FilePrompt? = null
     private var pendingFileResult: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? = null
@@ -153,22 +160,6 @@ class MainActivity : Activity() {
                 { ext ->
                     runOnUiThread {
                         installedExtension = ext
-                        ext?.setMessageDelegate(object : WebExtension.MessageDelegate {
-                            override fun onMessage(
-                                nativeApp: String,
-                                message: Any,
-                                sender: WebExtension.MessageSender
-                            ): GeckoResult<Any?>? {
-                                if (message is Map<*, *> && message["type"] == "OVERLAY_STATE") {
-                                    val open = message["open"] as? Boolean ?: false
-                                    runOnUiThread {
-                                        isOverlayOpen = open
-                                        syncTopBarVisibility(animate = true)
-                                    }
-                                }
-                                return GeckoResult.fromValue(null)
-                            }
-                        }, "nsa_app")
                         ext?.setTabDelegate(object : WebExtension.TabDelegate {
                             override fun onNewTab(
                                 source: WebExtension,
@@ -229,7 +220,7 @@ class MainActivity : Activity() {
         }
         bar.addView(refreshBtn)
 
-        val logo = ImageView(this).apply {
+        siteIconView = ImageView(this).apply {
             setImageResource(R.drawable.app_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply {
@@ -237,14 +228,14 @@ class MainActivity : Activity() {
                 marginEnd = dp(8)
             }
         }
-        bar.addView(logo)
+        bar.addView(siteIconView)
 
         val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         titleView = TextView(this).apply {
-            text = "Smart Attendance"
+            text = "mis.nirmauni.ac.in"
             setTextColor(Color.parseColor("#111827"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             paint.isFakeBoldText = true
@@ -252,7 +243,7 @@ class MainActivity : Activity() {
             ellipsize = TextUtils.TruncateAt.END
         }
         subtitleView = TextView(this).apply {
-            text = "mis.nirmauni.ac.in"
+            text = PORTAL_URL
             setTextColor(Color.parseColor("#6B7280"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             maxLines = 1
@@ -352,62 +343,73 @@ class MainActivity : Activity() {
     private fun updateToolbarState() {
         val tab = activeTab() ?: return
         backButton.alpha = if (tab.canGoBack || tabs.size > 1) 1f else 0.4f
-        titleView.text = tab.title.ifBlank { "Smart Attendance" }
-        subtitleView.text = if (tab.url.startsWith("moz-extension://")) {
-            "Intelligence Dashboard"
-        } else {
-            val host = runCatching { Uri.parse(tab.url).host }.getOrNull()
-            if (!host.isNullOrBlank()) host else tab.url
-        }
-        syncTopBarVisibility(animate = true)
-    }
 
-    private fun syncTopBarVisibility(animate: Boolean) {
-        val onExtensionPage = activeTab()?.url?.startsWith("moz-extension://") == true
-        val shouldHide = isFullScreen || isOverlayOpen || onExtensionPage
-        if (shouldHide == isTopBarHidden) return
-        isTopBarHidden = shouldHide
-
-        val fullHeight = dp(46) + 1
-        topBarAnimator?.cancel()
-
-        if (!animate) {
-            topBarContainer.layoutParams = topBarContainer.layoutParams.apply {
-                height = if (shouldHide) 0 else fullHeight
-            }
-            topBarContainer.alpha = if (shouldHide) 0f else 1f
-            topBarContainer.translationY = if (shouldHide) -dp(14).toFloat() else 0f
-            topBarContainer.visibility = if (shouldHide) View.GONE else View.VISIBLE
-            topBarContainer.requestLayout()
+        if (tab.url.startsWith("moz-extension://")) {
+            siteIconView.setImageResource(R.drawable.app_logo)
+            titleView.text = tab.title.ifBlank { "Nirma Smart Attendance" }
+            subtitleView.text = tab.url
             return
         }
 
-        if (!shouldHide) {
-            topBarContainer.visibility = View.VISIBLE
-        }
-        val startHeight = if (topBarContainer.visibility == View.GONE) 0 else topBarContainer.height.takeIf { it > 0 } ?: if (shouldHide) fullHeight else 0
-        val endHeight = if (shouldHide) 0 else fullHeight
-        val startAlpha = topBarContainer.alpha
-        val endAlpha = if (shouldHide) 0f else 1f
-        val startY = topBarContainer.translationY
-        val endY = if (shouldHide) -dp(14).toFloat() else 0f
+        val parsed = runCatching { Uri.parse(tab.url) }.getOrNull()
+        val host = parsed?.host?.lowercase().orEmpty()
+        titleView.text = tab.title.ifBlank { host.ifBlank { tab.url } }
+        subtitleView.text = tab.url
+        updateSiteFavicon(parsed, host)
+    }
 
-        topBarAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 230L
-            interpolator = DecelerateInterpolator()
-            addUpdateListener { anim ->
-                val t = anim.animatedValue as Float
-                topBarContainer.layoutParams = topBarContainer.layoutParams.apply {
-                    height = (startHeight + (endHeight - startHeight) * t).toInt()
+    private fun updateSiteFavicon(uri: Uri?, host: String) {
+        if (host.isBlank() || uri == null) {
+            siteIconView.setImageResource(R.drawable.app_logo)
+            return
+        }
+        faviconCache[host]?.let {
+            siteIconView.setImageBitmap(it)
+            return
+        }
+        siteIconView.setImageResource(R.drawable.app_logo)
+        if (!faviconInFlight.add(host)) return
+
+        val scheme = uri.scheme ?: "https"
+        val origin = "$scheme://$host"
+        faviconExecutor.execute {
+            val candidates = buildList {
+                if (host.endsWith("nirmauni.ac.in")) {
+                    add("$origin/images/NULogo.png")
                 }
-                topBarContainer.alpha = startAlpha + (endAlpha - startAlpha) * t
-                topBarContainer.translationY = startY + (endY - startY) * t
-                topBarContainer.requestLayout()
-                if (t >= 1f && shouldHide) {
-                    topBarContainer.visibility = View.GONE
+                add("$origin/favicon.ico")
+                add("https://www.google.com/s2/favicons?domain=${URLEncoder.encode(host, "UTF-8")}&sz=64")
+            }
+            var bmp: Bitmap? = null
+            for (iconUrl in candidates) {
+                bmp = fetchBitmap(iconUrl)
+                if (bmp != null) break
+            }
+            faviconInFlight.remove(host)
+            if (bmp != null) {
+                faviconCache[host] = bmp
+                runOnUiThread {
+                    val currentHost = activeTab()?.url?.let { runCatching { Uri.parse(it).host?.lowercase() }.getOrNull() }
+                    if (currentHost == host && ::siteIconView.isInitialized) {
+                        siteIconView.setImageBitmap(bmp)
+                    }
                 }
             }
-            start()
+        }
+    }
+
+    private fun fetchBitmap(iconUrl: String): Bitmap? {
+        return try {
+            val conn = (URL(iconUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 4000
+                readTimeout = 4000
+                instanceFollowRedirects = true
+            }
+            conn.inputStream.use { stream ->
+                BitmapFactory.decodeStream(stream)
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -720,7 +722,7 @@ class MainActivity : Activity() {
 
     private fun setFullScreen(enable: Boolean) {
         isFullScreen = enable
-        syncTopBarVisibility(animate = true)
+        topBarContainer.visibility = if (enable) View.GONE else View.VISIBLE
         fullscreenExitBtn.visibility = if (enable) View.VISIBLE else View.GONE
         rootLayout.fitsSystemWindows = !enable
         rootLayout.requestApplyInsets()
@@ -829,6 +831,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        faviconExecutor.shutdownNow()
         tabs.forEach { it.session.close() }
         tabs.clear()
         super.onDestroy()

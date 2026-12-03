@@ -70,16 +70,4 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     sendResponse({ success: true });
     return true;
   }
-  if (request.action === 'NSA_OVERLAY_STATE') {
-    if (typeof browser !== 'undefined' && browser.runtime && typeof browser.runtime.sendNativeMessage === 'function') {
-      try {
-        browser.runtime.sendNativeMessage('nsa_app', {
-          type: 'OVERLAY_STATE',
-          open: Boolean(request.open)
-        }).catch(() => {});
-      } catch (_) {}
-    }
-    sendResponse({ success: true });
-    return true;
-  }
 });
