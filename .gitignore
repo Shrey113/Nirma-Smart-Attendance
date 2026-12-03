@@ -6,6 +6,7 @@ log.md
 # Test & Export Assets
 data/for_test/
 for_test/
+_out/
 
 # OS and Editor Artifacts
 .DS_Store

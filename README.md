@@ -19,7 +19,7 @@ Choose your preferred installation method to get started with Nirma Smart Attend
 
 | Method | Description | Guide |
 |---|---|---|
-| **Chrome Web Store** | One-click installation with automatic updates | [Get Started →](https://chromewebstore.google.com/detail/nirma-smart-attendance/onagdnciilbhdofbggenacnojlkolibe) |
+| **Chrome Web Store (Recommend)** | One-click installation with automatic updates | [Get Started →](https://chromewebstore.google.com/detail/nirma-smart-attendance/onagdnciilbhdofbggenacnojlkolibe) |
 | **Manual Installation** | Download and install using the source ZIP | [Get Started →](data/install-manual-zip.md) |
 
 ### Android Installation
@@ -27,7 +27,7 @@ Choose your preferred installation method to get started with Nirma Smart Attend
 | Method | Description | Guide |
 |---|---|---|
 | **Mobile Browser** | Install through an extension-compatible browser | [Get Started →](data/install-mobile-browser.md) |
-| **Android Application** | Access MIS through a dedicated Android app | [Get Started →](data/install-android-app.md) |
+| **Android Application (Recommend)** | Access MIS through a dedicated Android app | [install APK →](https://github.com/Shrey113/Nirma-Smart-Attendance/releases/latest/download/Nirma_Smart_Attendance.apk) |
 
 Select an installation guide above for detailed setup instructions.
 

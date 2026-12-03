@@ -55,7 +55,7 @@ if defined MODE goto :run_mode
 
 echo.
 echo ===============================================================
-echo   Nirma Smart Attendance - Android Build ^& ADB Runner
+echo   Nirma_Smart_Attendance - Android Build ^& ADB Runner
 echo ===============================================================
 echo   [1] Debug APK    - Sync ext, build debug, install ^& launch
 echo   [2] App Logs     - Stream live logcat for running app
@@ -124,6 +124,13 @@ if %RC% neq 0 (
     exit /b %RC%
 )
 call :show_apk_info "%RELEASE_APK%"
+if not exist "%ROOT_DIR%\_out" mkdir "%ROOT_DIR%\_out"
+copy /Y "%RELEASE_APK%" "%ROOT_DIR%\_out\Nirma_Smart_Attendance.apk" >nul
+if errorlevel 1 (
+    echo [WARN] Failed to copy Release APK to %ROOT_DIR%\_out\Nirma_Smart_Attendance.apk
+) else (
+    echo [OK] Exported: %ROOT_DIR%\_out\Nirma_Smart_Attendance.apk
+)
 goto :eof
 
 :do_debug_install
@@ -174,7 +181,7 @@ set "KEYTOOL_EXE=keytool"
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\keytool.exe" set "KEYTOOL_EXE=%JAVA_HOME%\bin\keytool.exe"
 if not exist "%KEYSTORE_PATH%" (
     echo ^> Generating release signing keystore at %KEYSTORE_PATH%...
-    "%KEYTOOL_EXE%" -genkeypair -v -keystore "%KEYSTORE_PATH%" -alias nsa_release -keyalg RSA -keysize 2048 -validity 10000 -storepass nsa_release_2026 -keypass nsa_release_2026 -dname "CN=Nirma Smart Attendance, OU=App, O=Nirma, L=Ahmedabad, S=GJ, C=IN" >nul 2>&1
+    "%KEYTOOL_EXE%" -genkeypair -v -keystore "%KEYSTORE_PATH%" -alias nsa_release -keyalg RSA -keysize 2048 -validity 10000 -storepass nsa_release_2026 -keypass nsa_release_2026 -dname "CN=Nirma_Smart_Attendance, OU=App, O=Nirma, L=Ahmedabad, S=GJ, C=IN" >nul 2>&1
     if errorlevel 1 (
         echo [WARN] keytool failed; Release APK will fall back to debug signing.
         goto :eof
