@@ -2146,22 +2146,122 @@ select[name*="length"] {
     border: none !important;
   }
 
+  .nsa-cal-header,
+  .nsa-fpopup-header,
+  .nsa-drawer-header {
+    position: relative !important;
+  }
+
+  .nsa-cal-header {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  .nsa-cal-header-left {
+    min-width: 0 !important;
+    flex: 1 !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+
+  .nsa-cal-app-icon {
+    width: 28px !important;
+    height: 28px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .nsa-cal-title-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 3px !important;
+  }
+
+  .nsa-cal-title {
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .nsa-cal-sub {
+    display: none !important;
+  }
+
+  .nsa-tt-branch-pill {
+    font-size: 10.5px !important;
+    padding: 2px 7px !important;
+  }
+
   .nsa-cal-back-btn {
     display: inline-flex !important;
-    min-height: 44px !important;
-    padding: 8px 14px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  .nsa-cal-back-label {
+    display: none !important;
   }
 
   #nsa-calendar-close {
     display: none !important;
   }
 
-  .nsa-batch-pill,
+  .nsa-tt-config-wrap {
+    position: static !important;
+  }
+
+  .nsa-tt-config-menu,
+  .nsa-fpopup-config-menu {
+    left: 10px !important;
+    right: 10px !important;
+    top: calc(100% + 4px) !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 20px) !important;
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+
+  .nsa-tt-grid-table {
+    min-width: 880px !important;
+  }
+
+  .nsa-tt-grid-table th {
+    white-space: normal !important;
+    line-height: 1.25 !important;
+    font-size: 10.5px !important;
+    padding: 6px 5px !important;
+  }
+
+  .nsa-cal-footer {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+  }
+
+  .nsa-cal-footer-actions {
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+
+  .nsa-batch-pill {
+    min-height: 36px !important;
+    padding: 6px 6px !important;
+    font-size: 12px !important;
+  }
+
   .nsa-tt-edit-btn,
   .nsa-cal-copy-btn,
   .nsa-cal-cancel-btn,
   .nsa-cal-submit-btn {
-    min-height: 44px !important;
+    min-height: 38px !important;
   }
 }
 
@@ -3495,4 +3595,42 @@ select[name*="length"] {
   border-top: 1px dashed #e2e8f0 !important;
   padding-top: 5px !important;
   margin-top: 2px !important;
+}
+
+@media (max-width: 639px) {
+  #nsa-calendar-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+  }
+
+  #nsa-calendar-modal,
+  #nsa-calendar-modal.nsa-cal-modal-wide,
+  #nsa-calendar-modal.nsa-cal-timetable-mode {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+  }
+
+  .nsa-tt-grid-table {
+    min-width: 900px !important;
+  }
+
+  .nsa-tt-grid-table th {
+    white-space: normal !important;
+    line-height: 1.25 !important;
+    font-size: 10.5px !important;
+    padding: 6px 5px !important;
+  }
 }

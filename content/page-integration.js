@@ -487,8 +487,8 @@
             <div class="nsa-cal-header">
               <div class="nsa-cal-header-left">
                 <button id="nsa-calendar-back" type="button" class="nsa-cal-back-btn" aria-label="Back">
-                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-                  Back
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                  <span class="nsa-cal-back-label">Back</span>
                 </button>
                 <img src="${chrome.runtime.getURL('assets/icons/icon48.png')}" class="nsa-cal-app-icon" alt="Smart Attendance" width="32" height="32">
                 <div>
@@ -1391,6 +1391,10 @@
 
       const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       overlay.classList.add('open');
+      if (!this._calHistoryPushed && window.history && typeof window.history.pushState === 'function') {
+        this._calHistoryPushed = true;
+        try { window.history.pushState({ nsaCalendarOpen: true }, ''); } catch (_) {}
+      }
 
       if (reducedMotion) {
         overlay.classList.add('nsa-visible');
@@ -1428,12 +1432,19 @@
       });
     }
 
-    closeCalendarModal() {
+    closeCalendarModal(fromPopState = false) {
       const hoverPop = document.getElementById('nsa-tt-hover-popover');
       if (hoverPop) hoverPop.classList.remove('visible');
       const overlay = document.getElementById('nsa-calendar-overlay');
       const modalEl = document.getElementById('nsa-calendar-modal');
       if (!overlay) return;
+
+      if (!fromPopState && this._calHistoryPushed && window.history && typeof window.history.back === 'function') {
+        this._calHistoryPushed = false;
+        try { window.history.back(); } catch (_) {}
+      } else {
+        this._calHistoryPushed = false;
+      }
 
       const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reducedMotion || !modalEl) {
@@ -2003,6 +2014,27 @@
     }
 
     bindMessageListeners() {
+      if (!this._popStateBound) {
+        this._popStateBound = true;
+        window.addEventListener('popstate', () => {
+          const calOverlay = document.getElementById('nsa-calendar-overlay');
+          if (calOverlay && calOverlay.classList.contains('open')) {
+            this._calHistoryPushed = false;
+            this.closeCalendarModal(true);
+          }
+        });
+      }
+
+      window.addEventListener('nsa-android-action', (ev) => {
+        const action = ev && ev.detail && ev.detail.action;
+        if (action === 'OPEN_CALENDAR_MODAL') {
+          this.closeFloatingPopup();
+          this.openCalendarModal();
+        } else if (action === 'OPEN_DRAWER') {
+          this.openDrawer(this.selectedSubjectId);
+        }
+      });
+
       if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.onMessage) return;
 
       chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {

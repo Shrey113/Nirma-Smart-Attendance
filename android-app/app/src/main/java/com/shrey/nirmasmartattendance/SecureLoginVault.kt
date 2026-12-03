@@ -1,0 +1,291 @@
+package com.shrey.nirmasmartattendance
+
+import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.net.Uri
+import android.os.Build
+import android.os.CancellationSignal
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import org.mozilla.geckoview.Autocomplete
+import java.security.KeyStore
+import java.util.UUID
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+class SecureLoginVault(private val appContext: Context) {
+
+    @Volatile
+    var isUnlockedForSession: Boolean = false
+        private set
+
+    private val prefs = appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+
+    @Synchronized
+    fun hasSavedEntriesForDomain(domain: String): Boolean {
+        val targetHost = normalizeHost(domain)
+        if (targetHost.isEmpty()) return false
+        val index = prefs.getStringSet(KEY_DOMAIN_INDEX, emptySet()).orEmpty()
+        return index.any { savedHost ->
+            targetHost == savedHost ||
+                targetHost.endsWith(".$savedHost") ||
+                savedHost.endsWith(".$targetHost")
+        }
+    }
+
+    @Synchronized
+    fun fetchForDomain(domain: String): List<Autocomplete.LoginEntry> {
+        val targetHost = normalizeHost(domain)
+        if (targetHost.isEmpty()) return emptyList()
+        return loadAllInternal().filter { entry ->
+            val entryHost = normalizeHost(entry.origin)
+            entryHost.isNotEmpty() && (
+                targetHost == entryHost ||
+                    targetHost.endsWith(".$entryHost") ||
+                    entryHost.endsWith(".$targetHost")
+                )
+        }
+    }
+
+    @Synchronized
+    fun saveLogin(entry: Autocomplete.LoginEntry) {
+        val list = loadAllInternal().toMutableList()
+        val guid = entry.guid?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+        val normalizedEntry = Autocomplete.LoginEntry.Builder()
+            .guid(guid)
+            .origin(entry.origin)
+            .formActionOrigin(entry.formActionOrigin)
+            .httpRealm(entry.httpRealm)
+            .username(entry.username)
+            .password(entry.password)
+            .build()
+
+        val existingIdx = list.indexOfFirst {
+            (it.guid != null && it.guid == guid) ||
+                (normalizeHost(it.origin) == normalizeHost(entry.origin) && it.username == entry.username)
+        }
+        if (existingIdx >= 0) {
+            list[existingIdx] = normalizedEntry
+        } else {
+            list.add(normalizedEntry)
+        }
+        persistAllInternal(list)
+    }
+
+    @Synchronized
+    fun clearAll() {
+        isUnlockedForSession = false
+        prefs.edit().remove(KEY_ENCRYPTED_BLOB).remove(KEY_DOMAIN_INDEX).apply()
+    }
+
+    fun lockSession() {
+        isUnlockedForSession = false
+    }
+
+    fun verifyUnlock(
+        activity: Activity,
+        reason: String,
+        onUnlocked: () -> Unit,
+        onDenied: () -> Unit
+    ) {
+        if (isUnlockedForSession) {
+            onUnlocked()
+            return
+        }
+        if (activity.isFinishing || activity.isDestroyed) {
+            onDenied()
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val canUseBiometric = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bm = activity.getSystemService(BiometricManager::class.java)
+                val res = bm?.canAuthenticate(
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
+                res == BiometricManager.BIOMETRIC_SUCCESS
+            } else {
+                true
+            }
+
+            if (canUseBiometric) {
+                val builder = BiometricPrompt.Builder(activity)
+                    .setTitle("Unlock Saved Passwords")
+                    .setSubtitle(reason)
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    builder.setAllowedAuthenticators(
+                        BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                    )
+                } else {
+                    builder.setNegativeButton("Cancel", activity.mainExecutor) { _, _ ->
+                        onDenied()
+                    }
+                }
+
+                val prompt = builder.build()
+                prompt.authenticate(
+                    CancellationSignal(),
+                    activity.mainExecutor,
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                            isUnlockedForSession = true
+                            onUnlocked()
+                        }
+
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                            onDenied()
+                        }
+
+                        override fun onAuthenticationFailed() {
+                            // Keep dialog open for retry
+                        }
+                    }
+                )
+                return
+            }
+        }
+
+        val km = activity.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (km != null && km.isDeviceSecure) {
+            @Suppress("DEPRECATION")
+            val intent = km.createConfirmDeviceCredentialIntent("Unlock Saved Passwords", reason)
+            if (intent != null) {
+                pendingUnlockSuccess = {
+                    isUnlockedForSession = true
+                    onUnlocked()
+                }
+                pendingUnlockDenied = onDenied
+                @Suppress("DEPRECATION")
+                activity.startActivityForResult(intent, UNLOCK_CREDENTIAL_REQ)
+                return
+            }
+        }
+
+        // Device has no lock screen configured
+        isUnlockedForSession = true
+        onUnlocked()
+    }
+
+    fun handleCredentialActivityResult(resultCode: Int) {
+        val ok = pendingUnlockSuccess
+        val fail = pendingUnlockDenied
+        pendingUnlockSuccess = null
+        pendingUnlockDenied = null
+        if (resultCode == Activity.RESULT_OK) {
+            ok?.invoke()
+        } else {
+            fail?.invoke()
+        }
+    }
+
+    private fun loadAllInternal(): List<Autocomplete.LoginEntry> {
+        val blob = prefs.getString(KEY_ENCRYPTED_BLOB, null) ?: return emptyList()
+        return try {
+            val parts = blob.split(":", limit = 2)
+            if (parts.size != 2) return emptyList()
+            val iv = Base64.decode(parts[0], Base64.NO_WRAP)
+            val ciphertext = Base64.decode(parts[1], Base64.NO_WRAP)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateAesKey(), GCMParameterSpec(128, iv))
+            val jsonStr = String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+            val arr = JSONArray(jsonStr)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val origin = o.optString("origin")
+                    if (origin.isBlank()) continue
+                    add(
+                        Autocomplete.LoginEntry.Builder()
+                            .guid(o.optString("guid").takeIf { it.isNotBlank() })
+                            .origin(origin)
+                            .formActionOrigin(o.optString("formActionOrigin").takeIf { it.isNotBlank() })
+                            .httpRealm(o.optString("httpRealm").takeIf { it.isNotBlank() })
+                            .username(o.optString("username"))
+                            .password(o.optString("password"))
+                            .build()
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun persistAllInternal(entries: List<Autocomplete.LoginEntry>) {
+        val arr = JSONArray()
+        val hosts = mutableSetOf<String>()
+        for (e in entries) {
+            val host = normalizeHost(e.origin)
+            if (host.isNotEmpty()) hosts.add(host)
+            arr.put(
+                JSONObject().apply {
+                    put("guid", e.guid ?: "")
+                    put("origin", e.origin)
+                    put("formActionOrigin", e.formActionOrigin ?: "")
+                    put("httpRealm", e.httpRealm ?: "")
+                    put("username", e.username)
+                    put("password", e.password)
+                }
+            )
+        }
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateAesKey())
+        val ivB64 = Base64.encodeToString(cipher.iv, Base64.NO_WRAP)
+        val encB64 = Base64.encodeToString(cipher.doFinal(arr.toString().toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+        prefs.edit()
+            .putString(KEY_ENCRYPTED_BLOB, "$ivB64:$encB64")
+            .putStringSet(KEY_DOMAIN_INDEX, hosts)
+            .apply()
+    }
+
+    private fun getOrCreateAesKey(): SecretKey {
+        val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        val kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
+        kg.init(
+            KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
+        )
+        return kg.generateKey()
+    }
+
+    private fun normalizeHost(originOrDomain: String?): String {
+        val raw = originOrDomain?.trim()?.lowercase().orEmpty()
+        if (raw.isEmpty()) return ""
+        return if (raw.contains("://")) {
+            runCatching { Uri.parse(raw).host?.lowercase().orEmpty() }.getOrDefault("")
+        } else {
+            raw.substringBefore("/").substringBefore(":")
+        }
+    }
+
+    companion object {
+        const val UNLOCK_CREDENTIAL_REQ = 1002
+        private const val PREF_NAME = "nsa_vault_prefs"
+        private const val KEY_ENCRYPTED_BLOB = "encrypted_logins_v1"
+        private const val KEY_DOMAIN_INDEX = "saved_domains_v1"
+        private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
+        private const val KEY_ALIAS = "nsa_password_vault_key"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+
+        private var pendingUnlockSuccess: (() -> Unit)? = null
+        private var pendingUnlockDenied: (() -> Unit)? = null
+    }
+}
