@@ -105,6 +105,22 @@ class SecureLoginVault(private val appContext: Context) {
     }
 
     @Synchronized
+    fun getAllEntries(): List<Autocomplete.LoginEntry> = loadAllInternal()
+
+    @Synchronized
+    fun getKnownDomains(): Set<String> =
+        prefs.getStringSet(KEY_DOMAIN_INDEX, emptySet()).orEmpty().toSet()
+
+    @Synchronized
+    fun deleteLogin(origin: String, username: String) {
+        val targetHost = normalizeHost(origin)
+        val filtered = loadAllInternal().filterNot {
+            normalizeHost(it.origin) == targetHost && it.username == username
+        }
+        persistAllInternal(filtered)
+    }
+
+    @Synchronized
     fun clearAll() {
         isUnlockedForSession = false
         prefs.edit()

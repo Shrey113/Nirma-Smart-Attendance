@@ -927,24 +927,385 @@ class MainActivity : Activity() {
     }
 
     private fun confirmResetSession() {
-        AlertDialog.Builder(this)
-            .setTitle("Reset Browser Session?")
-            .setMessage("Clear saved cookies and site data, or wipe saved passwords?")
-            .setPositiveButton("Clear Cookies") { _, _ ->
+        if (isFinishing || isDestroyed) return
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+
+        val screenHeight = resources.displayMetrics.heightPixels
+        val sheetHeight = (screenHeight * 0.72f).toInt()
+
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(16))
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadii = floatArrayOf(
+                    dp(20).toFloat(), dp(20).toFloat(),
+                    dp(20).toFloat(), dp(20).toFloat(),
+                    0f, 0f, 0f, 0f
+                )
+            }
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                sheetHeight
+            )
+        }
+
+        val handle = View(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#D1D5DB"))
+                cornerRadius = dp(3).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(12)
+            }
+        }
+        sheet.addView(handle)
+
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(12) }
+        }
+        val titleTv = TextView(this).apply {
+            text = "Session & Passwords"
+            setTextColor(Color.parseColor("#111827"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            paint.isFakeBoldText = true
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val closeBtn = TextView(this).apply {
+            text = "Done"
+            setTextColor(Color.parseColor("#2563EB"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            paint.isFakeBoldText = true
+            setPadding(dp(10), dp(6), dp(4), dp(6))
+            setOnClickListener { dialog.dismiss() }
+        }
+        headerRow.addView(titleTv)
+        headerRow.addView(closeBtn)
+        sheet.addView(headerRow)
+
+        // Segmented 2-Tab Bar
+        val tabBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#F1F5F9"))
+                cornerRadius = dp(12).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(12) }
+        }
+
+        val cookiesTabBtn = TextView(this).apply {
+            text = "Cookies & Sites"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            paint.isFakeBoldText = true
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val passwordsTabBtn = TextView(this).apply {
+            text = "Passwords"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            paint.isFakeBoldText = true
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        tabBar.addView(cookiesTabBtn)
+        tabBar.addView(passwordsTabBtn)
+        sheet.addView(tabBar)
+
+        val scrollView = android.widget.ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+            isVerticalScrollBarEnabled = true
+        }
+        val listContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        scrollView.addView(listContainer)
+        sheet.addView(scrollView)
+
+        val bottomActionBtn = TextView(this).apply {
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            paint.isFakeBoldText = true
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#DC2626"))
+                cornerRadius = dp(12).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        }
+        sheet.addView(bottomActionBtn)
+
+        fun styleTabs(selectedIndex: Int) {
+            val activeBg = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(9).toFloat()
+            }
+            cookiesTabBtn.background = if (selectedIndex == 0) activeBg else null
+            cookiesTabBtn.setTextColor(Color.parseColor(if (selectedIndex == 0) "#0F172A" else "#64748B"))
+            passwordsTabBtn.background = if (selectedIndex == 1) activeBg else null
+            passwordsTabBtn.setTextColor(Color.parseColor(if (selectedIndex == 1) "#0F172A" else "#64748B"))
+        }
+
+        fun makeCard(): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#F8FAFC"))
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), Color.parseColor("#E2E8F0"))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+        }
+
+        fun renderCookiesTab() {
+            styleTabs(0)
+            listContainer.removeAllViews()
+
+            val hosts = linkedSetOf("mis.nirmauni.ac.in", "accounts.google.com", "nirmauni.ac.in")
+            tabs.forEach { t ->
+                runCatching { Uri.parse(t.url).host?.lowercase() }.getOrNull()?.let { h ->
+                    if (h.isNotBlank() && !t.url.startsWith("moz-extension://")) hosts.add(h)
+                }
+            }
+            hosts.addAll(loginVault.getKnownDomains())
+
+            for (host in hosts) {
+                val card = makeCard()
+                val textCol = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                textCol.addView(TextView(this).apply {
+                    text = host
+                    setTextColor(Color.parseColor("#0F172A"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                    paint.isFakeBoldText = true
+                })
+                textCol.addView(TextView(this).apply {
+                    text = "Cookies & site storage"
+                    setTextColor(Color.parseColor("#64748B"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                })
+                val clearSiteBtn = TextView(this).apply {
+                    text = "Clear"
+                    setTextColor(Color.parseColor("#DC2626"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    paint.isFakeBoldText = true
+                    setPadding(dp(12), dp(7), dp(12), dp(7))
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor("#FEF2F2"))
+                        cornerRadius = dp(8).toFloat()
+                    }
+                    setOnClickListener {
+                        runtime.storageController.clearDataFromHost(
+                            host,
+                            StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.SITE_DATA
+                        ).accept({
+                            runOnUiThread {
+                                Toast.makeText(this@MainActivity, "Cleared $host", Toast.LENGTH_SHORT).show()
+                                activeTab()?.session?.reload()
+                            }
+                        }, null)
+                    }
+                }
+                card.addView(textCol)
+                card.addView(clearSiteBtn)
+                listContainer.addView(card)
+            }
+
+            bottomActionBtn.visibility = View.VISIBLE
+            bottomActionBtn.text = "Clear All Cookies & Reload"
+            bottomActionBtn.setOnClickListener {
                 runtime.storageController
                     .clearData(StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.SITE_DATA)
                     .accept({
                         runOnUiThread {
+                            dialog.dismiss()
                             activeTab()?.session?.loadUri(PORTAL_URL)
                         }
                     }, null)
             }
-            .setNeutralButton("Clear Passwords") { _, _ ->
-                loginVault.clearAll()
-                Toast.makeText(this, "Saved passwords cleared", Toast.LENGTH_SHORT).show()
+        }
+
+        fun renderPasswordsTab() {
+            styleTabs(1)
+            listContainer.removeAllViews()
+
+            val entries = loginVault.getAllEntries()
+            if (entries.isEmpty()) {
+                listContainer.addView(TextView(this).apply {
+                    text = "No saved passwords yet."
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.parseColor("#64748B"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                    setPadding(dp(16), dp(36), dp(16), dp(36))
+                })
+                bottomActionBtn.visibility = View.GONE
+                return
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+
+            if (!loginVault.isUnlockedForSession) {
+                val unlockCard = makeCard().apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+                unlockCard.addView(TextView(this).apply {
+                    text = "${entries.size} saved login(s) locked"
+                    setTextColor(Color.parseColor("#0F172A"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    paint.isFakeBoldText = true
+                })
+                unlockCard.addView(TextView(this).apply {
+                    text = "Unlock with fingerprint or device PIN to view"
+                    setTextColor(Color.parseColor("#64748B"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(4); bottomMargin = dp(12) }
+                })
+                unlockCard.addView(TextView(this).apply {
+                    text = "Unlock Passwords"
+                    setTextColor(Color.WHITE)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    paint.isFakeBoldText = true
+                    setPadding(dp(18), dp(9), dp(18), dp(9))
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor("#2563EB"))
+                        cornerRadius = dp(9).toFloat()
+                    }
+                    setOnClickListener {
+                        loginVault.verifyUnlock(
+                            activity = this@MainActivity,
+                            reason = "Unlock saved passwords",
+                            onUnlocked = { runOnUiThread { renderPasswordsTab() } },
+                            onDenied = { }
+                        )
+                    }
+                })
+                listContainer.addView(unlockCard)
+                bottomActionBtn.visibility = View.GONE
+                return
+            }
+
+            for (entry in entries) {
+                val card = makeCard()
+                val textCol = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                val hostLabel = runCatching { Uri.parse(entry.origin).host }.getOrNull() ?: entry.origin
+                textCol.addView(TextView(this).apply {
+                    text = hostLabel
+                    setTextColor(Color.parseColor("#2563EB"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    paint.isFakeBoldText = true
+                })
+                textCol.addView(TextView(this).apply {
+                    text = entry.username.ifBlank { "(no username)" }
+                    setTextColor(Color.parseColor("#0F172A"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                    paint.isFakeBoldText = true
+                })
+                var revealed = false
+                val pwTv = TextView(this).apply {
+                    text = "••••••••"
+                    setTextColor(Color.parseColor("#475569"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                }
+                textCol.addView(pwTv)
+
+                val actionsCol = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                val toggleBtn = TextView(this).apply {
+                    text = "Show"
+                    setTextColor(Color.parseColor("#1D4ED8"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    paint.isFakeBoldText = true
+                    setPadding(dp(10), dp(7), dp(10), dp(7))
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor("#EFF6FF"))
+                        cornerRadius = dp(8).toFloat()
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = dp(6) }
+                    setOnClickListener {
+                        revealed = !revealed
+                        pwTv.text = if (revealed) entry.password else "••••••••"
+                        text = if (revealed) "Hide" else "Show"
+                    }
+                }
+                val delBtn = TextView(this).apply {
+                    text = "Delete"
+                    setTextColor(Color.parseColor("#DC2626"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    paint.isFakeBoldText = true
+                    setPadding(dp(10), dp(7), dp(10), dp(7))
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor("#FEF2F2"))
+                        cornerRadius = dp(8).toFloat()
+                    }
+                    setOnClickListener {
+                        loginVault.deleteLogin(entry.origin, entry.username)
+                        renderPasswordsTab()
+                    }
+                }
+                actionsCol.addView(toggleBtn)
+                actionsCol.addView(delBtn)
+                card.addView(textCol)
+                card.addView(actionsCol)
+                listContainer.addView(card)
+            }
+
+            bottomActionBtn.visibility = View.VISIBLE
+            bottomActionBtn.text = "Clear All Passwords"
+            bottomActionBtn.setOnClickListener {
+                loginVault.clearAll()
+                Toast.makeText(this, "All saved passwords cleared", Toast.LENGTH_SHORT).show()
+                renderPasswordsTab()
+            }
+        }
+
+        cookiesTabBtn.setOnClickListener { renderCookiesTab() }
+        passwordsTabBtn.setOnClickListener { renderPasswordsTab() }
+        renderCookiesTab()
+
+        dialog.setContentView(sheet)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setGravity(Gravity.BOTTOM)
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, sheetHeight)
+        }
+        dialog.show()
     }
 
     private fun startDownload(url: String) {
