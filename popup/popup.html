@@ -17,12 +17,34 @@
           <span class="nsa-sub">Leave &amp; Target Calculator</span>
         </div>
       </div>
-      <!-- Target Pills -->
-      <div class="nsa-target-toggle" id="popupTargetToggle">
-        <button class="nsa-target-btn" data-target="75">75%</button>
-        <button class="nsa-target-btn" data-target="80">80%</button>
-        <button class="nsa-target-btn active" data-target="85">85%</button>
-        <button class="nsa-target-btn" data-target="90">90%</button>
+      <!-- Settings Gear (Active State Only) -->
+      <div class="nsa-settings-wrap" id="popupSettingsWrap" style="display: none;">
+        <button id="popupSettingsBtn" class="nsa-gear-btn" type="button" title="Settings" aria-label="Settings" aria-expanded="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+        <div id="popupSettingsMenu" class="nsa-settings-popover" role="dialog" aria-label="Smart Attendance Settings">
+          <div class="nsa-pop-label">Target Attendance</div>
+          <div class="nsa-target-toggle" id="popupTargetToggle">
+            <button class="nsa-target-btn" data-target="75">75%</button>
+            <button class="nsa-target-btn" data-target="80">80%</button>
+            <button class="nsa-target-btn active" data-target="85">85%</button>
+            <button class="nsa-target-btn" data-target="90">90%</button>
+          </div>
+          <div class="nsa-pop-actions">
+            <button id="btnOpenFullDashboard" class="nsa-btn nsa-btn-primary">
+              <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+              Open Full View
+            </button>
+            <button id="btnOpenCalendar" class="nsa-btn nsa-btn-secondary">
+              <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              Calendar
+            </button>
+            <button id="btnRefreshPopup" class="nsa-btn nsa-btn-secondary" title="Refresh Attendance Data">
+              <svg class="nsa-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+              Refresh
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -41,9 +63,9 @@
           </p>
         </div>
 
-        <div class="nsa-portal-badge" title="https://mis.nirmauni.ac.in/">
+        <div class="nsa-portal-badge" title="https://mis.nirmauni.ac.in/Login.aspx">
           <div class="nsa-portal-dot"></div>
-          <span class="nsa-portal-host">https://mis.nirmauni.ac.in/</span>
+          <span class="nsa-portal-host">https://mis.nirmauni.ac.in/Login.aspx</span>
         </div>
 
         <!-- 2-Step Guide -->
@@ -67,16 +89,13 @@
             </svg>
             Open Attendance Report
           </button>
-          <div id="cachedOptionBox" style="display: none; width: 100%;">
-            <button id="btnOpenCachedDashboard" class="nsa-btn nsa-btn-secondary nsa-btn-cached">
-              <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="20" x2="18" y2="10"></line>
-                <line x1="12" y1="20" x2="12" y2="4"></line>
-                <line x1="6" y1="20" x2="6" y2="14"></line>
-              </svg>
-              View Saved Offline Report
-            </button>
-          </div>
+          <a href="https://github.com/Shrey113/Nirma-Smart-Attendance#android-installation" target="_blank" rel="noopener" class="nsa-btn nsa-btn-secondary nsa-btn-cached" style="text-decoration: none;">
+            <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+              <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
+            Now Available on Android
+          </a>
         </div>
       </div>
 
@@ -94,22 +113,16 @@
 
     <!-- ACTIVE STATE -->
     <main id="activeState" class="nsa-active" style="display: none;">
-      <!-- Action Bar -->
-      <div class="nsa-action-row">
-        <button id="btnOpenCalendar" class="nsa-btn nsa-btn-secondary">
-          <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-          Open Calendar
-        </button>
-        <button id="btnOpenFullDashboard" class="nsa-btn nsa-btn-primary">
-          <svg class="nsa-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-          Open Full View
-        </button>
-      </div>
-
       <!-- Course Leave Cards -->
       <div class="nsa-section-title">
         <span>Courses</span>
         <span id="subjectCountBadge" class="nsa-counter">0 courses</span>
+      </div>
+
+      <div class="nsa-filter-seg" id="popupFilterSeg" role="group" aria-label="Filter Courses">
+        <button type="button" class="nsa-filter-btn active" data-filter="all">All</button>
+        <button type="button" class="nsa-filter-btn" data-filter="lecture">Lecture</button>
+        <button type="button" class="nsa-filter-btn" data-filter="lab">Lab</button>
       </div>
 
       <div class="nsa-course-list" id="subjectScrollList">
@@ -118,7 +131,7 @@
     </main>
 
     <!-- Simple Footer -->
-    <footer class="nsa-footer">
+    <footer class="nsa-footer" style="justify-content: center;">
       <div class="unified-footer-pill">
         <span class="footer-made-by-text">Made with <svg viewBox="0 0 24 24" width="14" height="14" fill="#ef4444" stroke="#ef4444" style="vertical-align: -1px; display: inline-block;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by</span>
         <a href="https://github.com/shrey113" target="_blank" rel="noopener" class="github-log-badge" title="GitHub: shrey113">
@@ -128,10 +141,6 @@
           <span class="github-log-text">shrey113</span>
         </a>
       </div>
-      <button id="btnRefreshPopup" class="nsa-refresh-btn" title="Refresh Attendance Data">
-        <svg class="nsa-svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-        Refresh
-      </button>
     </footer>
   </div>
 

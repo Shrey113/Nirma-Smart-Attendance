@@ -871,10 +871,14 @@ class MainActivity : Activity() {
 
     private fun showMoreMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
-        menu.menu.add(0, 1, 0, "Open Full Dashboard")
-        menu.menu.add(0, 2, 1, "Open Calendar")
+        val currentUrl = activeTab()?.url.orEmpty()
+        val isAttendancePage = currentUrl.contains("StudentAttendanceReport", ignoreCase = true)
+        if (isAttendancePage) {
+            menu.menu.add(0, 1, 0, "Open Full Dashboard")
+            menu.menu.add(0, 2, 1, "Open Calendar")
+        }
         menu.menu.add(0, 3, 2, if (isFullScreen) "Exit Full Screen" else "Open Full Screen")
-        menu.menu.add(0, 4, 3, "Reset Session / Passwords")
+        menu.menu.add(0, 4, 3, "Session / Passwords")
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> openDashboardTab()

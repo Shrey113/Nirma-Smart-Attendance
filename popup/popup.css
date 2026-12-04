@@ -697,3 +697,95 @@ body {
   color: var(--gray-900);
   border-color: var(--gray-400);
 }
+
+
+/* Gear Settings Popover & Segmented Course Filter (aligned with Floating Pill) */
+.nsa-settings-wrap {
+  position: relative;
+}
+
+.nsa-gear-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.nsa-gear-btn:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.nsa-settings-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  padding: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 40;
+}
+
+.nsa-settings-popover.open {
+  display: flex;
+}
+
+.nsa-pop-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #64748b;
+}
+
+.nsa-pop-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.nsa-pop-actions .nsa-btn-primary {
+  grid-column: 1 / -1;
+}
+
+.nsa-filter-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.nsa-filter-btn {
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nsa-filter-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.nsa-course-list {
+  scrollbar-gutter: stable;
+}

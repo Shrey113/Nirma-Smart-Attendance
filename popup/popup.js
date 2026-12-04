@@ -6,6 +6,8 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const inactiveState = document.getElementById('inactiveState');
   const activeState = document.getElementById('activeState');
+  let activeFilter = 'all';
+  let latestRecords = [];
   const btnOpenAttendancePage = document.getElementById('btnOpenAttendancePage');
   const btnOpenCachedDashboard = document.getElementById('btnOpenCachedDashboard');
   const cachedOptionBox = document.getElementById('cachedOptionBox');
@@ -85,13 +87,41 @@ document.addEventListener('DOMContentLoaded', async () => {
   const isAttendanceUrl = activeUrl.includes('studentattendancereport') || activeUrl.includes('nirmauni.ac.in');
   const popupFooter = document.querySelector('.nsa-footer');
 
+  const popupSettingsWrap = document.getElementById('popupSettingsWrap');
+  const popupSettingsBtn = document.getElementById('popupSettingsBtn');
+  const popupSettingsMenu = document.getElementById('popupSettingsMenu');
+  const filterBtns = document.querySelectorAll('#popupFilterSeg .nsa-filter-btn');
+
+  if (popupSettingsBtn && popupSettingsMenu) {
+    popupSettingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = popupSettingsMenu.classList.toggle('open');
+      popupSettingsBtn.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', (e) => {
+      if (!popupSettingsMenu.contains(e.target) && e.target !== popupSettingsBtn) {
+        popupSettingsMenu.classList.remove('open');
+        popupSettingsBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.filter || 'all';
+      filterBtns.forEach(b => b.classList.toggle('active', b === btn));
+      if (latestRecords.length > 0) renderPopupView(latestRecords);
+    });
+  });
+
   if (!isAttendanceUrl) {
     inactiveState.style.display = 'flex';
     activeState.style.display = 'none';
+    if (popupSettingsWrap) popupSettingsWrap.style.display = 'none';
     if (popupFooter) popupFooter.style.display = 'none';
 
     btnOpenAttendancePage.addEventListener('click', () => {
-      chrome.tabs.create({ url: 'https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx' });
+      chrome.tabs.create({ url: 'https://mis.nirmauni.ac.in/Login.aspx' });
       window.close();
     });
 
@@ -108,6 +138,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   } else {
     inactiveState.style.display = 'none';
     activeState.style.display = 'flex';
+    if (popupSettingsWrap) popupSettingsWrap.style.display = 'block';
     if (popupFooter) popupFooter.style.display = 'flex';
 
     if (btnOpenCalendar) {
@@ -217,12 +248,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       subjectScrollList.innerHTML = `<div class="nsa-loading">No courses detected.</div>`;
       return;
     }
+    latestRecords = records;
+
+    const filtered = records.filter(rec => {
+      if (activeFilter === 'lecture') return rec.loadType !== 'Practical';
+      if (activeFilter === 'lab') return rec.loadType === 'Practical';
+      return true;
+    });
 
     const calc = window.AttendanceCalculations;
-    document.getElementById('subjectCountBadge').textContent = `${records.length} courses`;
+    const countLabel = activeFilter === 'lecture'
+      ? `${filtered.length} lectures`
+      : activeFilter === 'lab'
+        ? `${filtered.length} labs`
+        : `${filtered.length} courses`;
+    document.getElementById('subjectCountBadge').textContent = countLabel;
 
     let html = '';
-    records.forEach(rec => {
+    filtered.forEach(rec => {
       const p = Number(rec.present) || 0;
       const t = Number(rec.total) || 0;
       const pct = calc ? calc.calculatePercentage(p, t) : Math.round((p / (t || 1)) * 100);

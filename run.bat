@@ -124,12 +124,12 @@ if %RC% neq 0 (
     exit /b %RC%
 )
 call :show_apk_info "%RELEASE_APK%"
-if not exist "%ROOT_DIR%\_out" mkdir "%ROOT_DIR%\_out"
-copy /Y "%RELEASE_APK%" "%ROOT_DIR%\_out\Nirma_Smart_Attendance.apk" >nul
+if not exist "%ROOT_DIR%\out" mkdir "%ROOT_DIR%\out"
+copy /Y "%RELEASE_APK%" "%ROOT_DIR%\out\Nirma_Smart_Attendance.apk" >nul
 if errorlevel 1 (
-    echo [WARN] Failed to copy Release APK to %ROOT_DIR%\_out\Nirma_Smart_Attendance.apk
+    echo [WARN] Failed to copy Release APK to %ROOT_DIR%\out\Nirma_Smart_Attendance.apk
 ) else (
-    echo [OK] Exported: %ROOT_DIR%\_out\Nirma_Smart_Attendance.apk
+    echo [OK] Exported: %ROOT_DIR%\out\Nirma_Smart_Attendance.apk
 )
 goto :eof
 
