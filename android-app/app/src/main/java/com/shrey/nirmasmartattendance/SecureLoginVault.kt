@@ -82,9 +82,36 @@ class SecureLoginVault(private val appContext: Context) {
     }
 
     @Synchronized
+    fun peekPrimaryUsernameForDomain(domain: String): String? {
+        val targetHost = normalizeHost(domain)
+        if (targetHost.isEmpty()) return null
+        val raw = prefs.getString(KEY_DOMAIN_USER_HINTS, null) ?: return null
+        return try {
+            val obj = JSONObject(raw)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val savedHost = keys.next()
+                if (targetHost == savedHost ||
+                    targetHost.endsWith(".$savedHost") ||
+                    savedHost.endsWith(".$targetHost")
+                ) {
+                    return obj.optString(savedHost).takeIf { it.isNotBlank() }
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    @Synchronized
     fun clearAll() {
         isUnlockedForSession = false
-        prefs.edit().remove(KEY_ENCRYPTED_BLOB).remove(KEY_DOMAIN_INDEX).apply()
+        prefs.edit()
+            .remove(KEY_ENCRYPTED_BLOB)
+            .remove(KEY_DOMAIN_INDEX)
+            .remove(KEY_DOMAIN_USER_HINTS)
+            .apply()
     }
 
     fun lockSession() {
@@ -153,7 +180,7 @@ class SecureLoginVault(private val appContext: Context) {
 
             if (canUseBiometric) {
                 val builder = BiometricPrompt.Builder(activity)
-                    .setTitle("Unlock Saved Passwords")
+                    .setTitle("Auto login")
                     .setSubtitle(reason)
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -254,9 +281,15 @@ class SecureLoginVault(private val appContext: Context) {
     private fun persistAllInternal(entries: List<Autocomplete.LoginEntry>) {
         val arr = JSONArray()
         val hosts = mutableSetOf<String>()
+        val hints = JSONObject()
         for (e in entries) {
             val host = normalizeHost(e.origin)
-            if (host.isNotEmpty()) hosts.add(host)
+            if (host.isNotEmpty()) {
+                hosts.add(host)
+                if (!hints.has(host) && e.username.isNotBlank()) {
+                    hints.put(host, e.username)
+                }
+            }
             arr.put(
                 JSONObject().apply {
                     put("guid", e.guid ?: "")
@@ -275,6 +308,7 @@ class SecureLoginVault(private val appContext: Context) {
         prefs.edit()
             .putString(KEY_ENCRYPTED_BLOB, "$ivB64:$encB64")
             .putStringSet(KEY_DOMAIN_INDEX, hosts)
+            .putString(KEY_DOMAIN_USER_HINTS, hints.toString())
             .apply()
     }
 
@@ -310,6 +344,7 @@ class SecureLoginVault(private val appContext: Context) {
         private const val PREF_NAME = "nsa_vault_prefs"
         private const val KEY_ENCRYPTED_BLOB = "encrypted_logins_v1"
         private const val KEY_DOMAIN_INDEX = "saved_domains_v1"
+        private const val KEY_DOMAIN_USER_HINTS = "saved_domain_user_hints_v1"
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
         private const val KEY_ALIAS = "nsa_password_vault_key"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"

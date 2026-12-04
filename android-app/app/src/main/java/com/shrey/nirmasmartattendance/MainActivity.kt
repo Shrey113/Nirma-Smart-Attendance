@@ -2,6 +2,7 @@ package com.shrey.nirmasmartattendance
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -604,17 +605,12 @@ class MainActivity : Activity() {
                 val entry = option.value
                 val host = runCatching { Uri.parse(entry.origin).host }.getOrNull() ?: entry.origin
                 val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Save Login?")
-                    .setMessage("Save encrypted login for $host?\nUsername: ${entry.username.ifBlank { "(empty)" }}")
-                    .setPositiveButton("Save") { _, _ ->
-                        result.complete(request.confirm(option))
-                    }
-                    .setNegativeButton("Not now") { _, _ ->
-                        result.complete(request.dismiss())
-                    }
-                    .setOnCancelListener { result.complete(request.dismiss()) }
-                    .show()
+                showSaveLoginBottomSheet(
+                    host = host,
+                    username = entry.username.ifBlank { "(empty)" },
+                    onSave = { result.complete(request.confirm(option)) },
+                    onDismiss = { result.complete(request.dismiss()) }
+                )
                 return result
             }
 
@@ -624,6 +620,10 @@ class MainActivity : Activity() {
             ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
                 val options = request.options
                 if (options.isEmpty()) return GeckoResult.fromValue(request.dismiss())
+                if (options.size == 1) {
+                    scheduleAutoLoginSubmit()
+                    return GeckoResult.fromValue(request.confirm(options[0]))
+                }
                 val labels = options.map {
                     it.value.username.ifBlank { "(Saved account)" }
                 }.toTypedArray()
@@ -631,6 +631,7 @@ class MainActivity : Activity() {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Autofill Saved Login")
                     .setItems(labels) { _, which ->
+                        scheduleAutoLoginSubmit()
                         result.complete(request.confirm(options[which]))
                     }
                     .setNegativeButton("Cancel") { _, _ -> result.complete(request.dismiss()) }
@@ -641,6 +642,148 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showSaveLoginBottomSheet(
+        host: String,
+        username: String,
+        onSave: () -> Unit,
+        onDismiss: () -> Unit
+    ) {
+        if (isFinishing || isDestroyed) {
+            onDismiss()
+            return
+        }
+        var handled = false
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(20))
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadii = floatArrayOf(
+                    dp(20).toFloat(), dp(20).toFloat(),
+                    dp(20).toFloat(), dp(20).toFloat(),
+                    0f, 0f, 0f, 0f
+                )
+            }
+        }
+
+        val handle = View(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#D1D5DB"))
+                cornerRadius = dp(3).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(14)
+            }
+        }
+        sheet.addView(handle)
+
+        val title = TextView(this).apply {
+            text = "Save Login?"
+            setTextColor(Color.parseColor("#111827"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            paint.isFakeBoldText = true
+        }
+        sheet.addView(title)
+
+        val subtitle = TextView(this).apply {
+            text = "Autofill faster next time on $host"
+            setTextColor(Color.parseColor("#6B7280"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4); bottomMargin = dp(12) }
+        }
+        sheet.addView(subtitle)
+
+        val userBox = TextView(this).apply {
+            text = username
+            setTextColor(Color.parseColor("#1F2937"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            paint.isFakeBoldText = true
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#F3F4F6"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(16) }
+        }
+        sheet.addView(userBox)
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+        }
+
+        val cancelBtn = TextView(this).apply {
+            text = "Not now"
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#4B5563"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            paint.isFakeBoldText = true
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#F3F4F6"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8)
+            }
+            setOnClickListener {
+                if (!handled) {
+                    handled = true
+                    dialog.dismiss()
+                    onDismiss()
+                }
+            }
+        }
+        btnRow.addView(cancelBtn)
+
+        val saveBtn = TextView(this).apply {
+            text = "Save"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            paint.isFakeBoldText = true
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#2563EB"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener {
+                if (!handled) {
+                    handled = true
+                    dialog.dismiss()
+                    onSave()
+                }
+            }
+        }
+        btnRow.addView(saveBtn)
+        sheet.addView(btnRow)
+
+        dialog.setContentView(sheet)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setGravity(Gravity.BOTTOM)
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        dialog.setOnCancelListener {
+            if (!handled) {
+                handled = true
+                onDismiss()
+            }
+        }
+        dialog.show()
+    }
+
     private fun createLoginStorageDelegate(): Autocomplete.StorageDelegate {
         return object : Autocomplete.StorageDelegate {
             override fun onLoginFetch(domain: String): GeckoResult<Array<Autocomplete.LoginEntry>> {
@@ -648,19 +791,29 @@ class MainActivity : Activity() {
                     return GeckoResult.fromValue(emptyArray())
                 }
                 if (loginVault.isUnlockedForSession) {
-                    return GeckoResult.fromValue(loginVault.fetchForDomain(domain).toTypedArray())
+                    val entries = loginVault.fetchForDomain(domain)
+                    if (entries.isNotEmpty()) scheduleAutoLoginSubmit()
+                    return GeckoResult.fromValue(entries.toTypedArray())
                 }
                 val act = currentActivityRef?.get()
                 if (act == null || act.isFinishing || act.isDestroyed) {
                     return GeckoResult.fromValue(emptyArray())
                 }
+                val hintUser = loginVault.peekPrimaryUsernameForDomain(domain)
+                val reasonText = if (!hintUser.isNullOrBlank()) {
+                    "Auto login for '$hintUser'"
+                } else {
+                    "Auto login for $domain"
+                }
                 val result = GeckoResult<Array<Autocomplete.LoginEntry>>()
                 act.runOnUiThread {
                     loginVault.verifyUnlock(
                         activity = act,
-                        reason = "Authenticate to autofill $domain",
+                        reason = reasonText,
                         onUnlocked = {
-                            result.complete(loginVault.fetchForDomain(domain).toTypedArray())
+                            val entries = loginVault.fetchForDomain(domain)
+                            if (entries.isNotEmpty()) act.scheduleAutoLoginSubmit()
+                            result.complete(entries.toTypedArray())
                         },
                         onDenied = {
                             result.complete(emptyArray())
@@ -674,6 +827,31 @@ class MainActivity : Activity() {
                 loginVault.saveLogin(login)
             }
         }
+    }
+
+    private fun scheduleAutoLoginSubmit() {
+        val tab = activeTab() ?: return
+        tab.session.loadUri(
+            """javascript:(function(){
+              if (window.__nsa_auto_submitted_url === location.href) return;
+              setTimeout(function() {
+                if (window.__nsa_auto_submitted_url === location.href) return;
+                var idBtn = document.querySelector('#identifierNext button, #identifierNext');
+                var pwBtn = document.querySelector('#passwordNext button, #passwordNext');
+                var pwInput = document.querySelector('input[type="password"]');
+                var idInput = document.querySelector('input[type="email"], input[name="identifier"], input[type="text"]');
+                if (pwInput && pwInput.value && pwInput.offsetParent !== null && pwBtn) {
+                  window.__nsa_auto_submitted_url = location.href;
+                  pwBtn.click();
+                  return;
+                }
+                if (idInput && idInput.value && idInput.offsetParent !== null && idBtn && (!pwInput || pwInput.offsetParent === null)) {
+                  window.__nsa_auto_submitted_url = location.href;
+                  idBtn.click();
+                }
+              }, 350);
+            })();""".trimIndent().replace("\n", " ")
+        )
     }
 
     private fun openDashboardTab() {
