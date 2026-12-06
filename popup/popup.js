@@ -128,12 +128,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (popupSettingsWrap) popupSettingsWrap.style.display = 'none';
     if (popupFooter) popupFooter.style.display = 'none';
 
-    btnOpenAttendancePage.addEventListener('click', () => {
-      chrome.tabs.create({ url: 'https://mis.nirmauni.ac.in/Login.aspx' });
-      window.close();
-    });
+    if (btnOpenAttendancePage) {
+      btnOpenAttendancePage.addEventListener('click', () => {
+        chrome.tabs.create({ url: 'https://mis.nirmauni.ac.in/Login.aspx' });
+        window.close();
+      });
+    }
 
-    if (window.AttendanceStorage) {
+    if (window.AttendanceStorage && cachedOptionBox && btnOpenCachedDashboard) {
       const cache = await window.AttendanceStorage.getAttendanceData();
       if (cache && cache.records && cache.records.length > 0) {
         cachedOptionBox.style.display = 'block';
