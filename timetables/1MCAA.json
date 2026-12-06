@@ -1,0 +1,286 @@
+{
+  "Friday": [
+    {
+      "batch": null,
+      "course": "Data Structures",
+      "end": "12:35 PM",
+      "start": "11:40 AM",
+      "type": "Lecture"
+    },
+    {
+      "batch": null,
+      "course": "Object Oriented Programming",
+      "end": "01:30 PM",
+      "start": "12:35 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": "A1",
+      "course": "Operating System",
+      "end": "04:15 PM",
+      "start": "02:25 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A2",
+      "course": "Database Management System",
+      "end": "04:15 PM",
+      "start": "02:25 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A3",
+      "course": "Web Technology",
+      "end": "04:15 PM",
+      "start": "02:25 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": null,
+      "course": "Database Management System",
+      "end": "05:25 PM",
+      "start": "04:30 PM",
+      "type": "Lecture"
+    }
+  ],
+  "Monday": [
+    {
+      "batch": "A2",
+      "course": "Web Technology",
+      "end": "01:30 PM",
+      "start": "11:40 AM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A1",
+      "course": "Object Oriented Programming",
+      "end": "01:30 PM",
+      "start": "11:40 AM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A3",
+      "course": "Database Management System",
+      "end": "01:30 PM",
+      "start": "11:40 AM",
+      "type": "Practical"
+    },
+    {
+      "batch": null,
+      "course": "Database Management System",
+      "end": "03:20 PM",
+      "start": "02:25 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": null,
+      "course": "Operating System",
+      "end": "04:15 PM",
+      "start": "03:20 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": "A2",
+      "course": "Data Structures",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A1",
+      "course": "Web Technology",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A3",
+      "course": "Operating System",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    }
+  ],
+  "Saturday": [],
+  "Thursday": [
+    {
+      "batch": null,
+      "course": "Computer Networks",
+      "end": "12:35 PM",
+      "start": "11:40 AM",
+      "type": "Lecture"
+    },
+    {
+      "batch": null,
+      "course": "Data Structures",
+      "end": "01:30 PM",
+      "start": "12:35 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": null,
+      "course": "Database Management System",
+      "end": "03:20 PM",
+      "start": "02:25 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": null,
+      "course": "Computer Networks",
+      "end": "04:15 PM",
+      "start": "03:20 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": "A3",
+      "course": "Data Structures",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A1",
+      "course": "Database Management System",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A2",
+      "course": "Computer Networks",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    }
+  ],
+  "Tuesday": [
+    {
+      "batch": "A3",
+      "course": "Computer Networks",
+      "end": "01:30 PM",
+      "start": "11:40 AM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A2",
+      "course": "Object Oriented Programming",
+      "end": "01:30 PM",
+      "start": "11:40 AM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A1",
+      "course": "Web Technology",
+      "end": "01:30 PM",
+      "start": "11:40 AM",
+      "type": "Practical"
+    },
+    {
+      "batch": null,
+      "course": "Operating System",
+      "end": "03:20 PM",
+      "start": "02:25 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": null,
+      "course": "Computer Networks",
+      "end": "04:15 PM",
+      "start": "03:20 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": "A3",
+      "course": "Object Oriented Programming",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A2",
+      "course": "Web Technology",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A1",
+      "course": "Data Structures",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    }
+  ],
+  "Wednesday": [
+    {
+      "batch": null,
+      "course": "Object Oriented Programming",
+      "end": "12:35 PM",
+      "start": "11:40 AM",
+      "type": "Lecture"
+    },
+    {
+      "batch": null,
+      "course": "Capstone Course",
+      "end": "01:30 PM",
+      "start": "12:35 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": null,
+      "course": "Data Structures",
+      "end": "03:20 PM",
+      "start": "02:25 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": null,
+      "course": "Operating System",
+      "end": "04:15 PM",
+      "start": "03:20 PM",
+      "type": "Lecture"
+    },
+    {
+      "batch": "A1",
+      "course": "Computer Networks",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A2",
+      "course": "Operating System",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    },
+    {
+      "batch": "A3",
+      "course": "Web Technology",
+      "end": "06:20 PM",
+      "start": "04:30 PM",
+      "type": "Practical"
+    }
+  ],
+  "academic_term": "ODD",
+  "academic_year": "2026-27",
+  "available_batches": [
+    "A1",
+    "A2",
+    "A3"
+  ],
+  "branch": "1MCAA",
+  "course_short_names": {
+    "Capstone Course": "CC",
+    "Computer Networks": "CN",
+    "Data Structures": "DS",
+    "Database Management System": "DBMS",
+    "Object Oriented Programming": "OOP",
+    "Operating System": "OS",
+    "Web Technology": "WT"
+  },
+  "department": "Computer Science & Engineering Department",
+  "institution": "Nirma University",
+  "selected_batch": "ALL",
+  "timetable_title": "Classwise Time Table (ODD Term 2026-27)"
+}

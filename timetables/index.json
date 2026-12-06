@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "id": "1MCAA",
+    "file_name": "1MCAA.json",
+    "title": "Classwise Time Table (ODD Term 2026-27)",
+    "subjects": [
+      "Data Structures",
+      "Object Oriented Programming",
+      "Operating System",
+      "Database Management System",
+      "Web Technology",
+      "Computer Networks",
+      "Capstone Course"
+    ]
+  }
+]
