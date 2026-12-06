@@ -790,6 +790,16 @@ class MainActivity : Activity() {
                 if (!loginVault.hasSavedEntriesForDomain(domain)) {
                     return GeckoResult.fromValue(emptyArray())
                 }
+                val autoLoginUser = loginVault.getAutoLoginUsername(domain)
+                if (!autoLoginUser.isNullOrBlank()) {
+                    val allEntries = loginVault.fetchForDomain(domain)
+                    val matched = allEntries.filter { it.username == autoLoginUser }
+                    val chosen = matched.ifEmpty { allEntries }
+                    if (chosen.isNotEmpty()) {
+                        currentActivityRef?.get()?.runOnUiThread { scheduleAutoLoginSubmit() }
+                    }
+                    return GeckoResult.fromValue(chosen.toTypedArray())
+                }
                 if (loginVault.isUnlockedForSession) {
                     val entries = loginVault.fetchForDomain(domain)
                     if (entries.isNotEmpty()) scheduleAutoLoginSubmit()
@@ -840,6 +850,8 @@ class MainActivity : Activity() {
                 var pwBtn = document.querySelector('#passwordNext button, #passwordNext');
                 var pwInput = document.querySelector('input[type="password"]');
                 var idInput = document.querySelector('input[type="email"], input[name="identifier"], input[type="text"]');
+                var invalidEl = document.querySelector('input[aria-invalid="true"]');
+                if (invalidEl && invalidEl.offsetParent !== null) return;
                 if (pwInput && pwInput.value && pwInput.offsetParent !== null && pwBtn) {
                   window.__nsa_auto_submitted_url = location.href;
                   pwBtn.click();
@@ -1218,7 +1230,18 @@ class MainActivity : Activity() {
             }
 
             for (entry in entries) {
-                val card = makeCard()
+                val outerCard = makeCard().apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.NO_GRAVITY
+                }
+                val topRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                }
                 val textCol = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -1285,9 +1308,71 @@ class MainActivity : Activity() {
                 }
                 actionsCol.addView(toggleBtn)
                 actionsCol.addView(delBtn)
-                card.addView(textCol)
-                card.addView(actionsCol)
-                listContainer.addView(card)
+                topRow.addView(textCol)
+                topRow.addView(actionsCol)
+                outerCard.addView(topRow)
+
+                val autoRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(8), 0, 0)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                autoRow.addView(TextView(this).apply {
+                    text = "Auto-Login (skip fingerprint)"
+                    setTextColor(Color.parseColor("#475569"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                val isAutoOn = loginVault.isAutoLoginEnabled(entry.origin, entry.username)
+                val autoSwitch = android.widget.Switch(this).apply {
+                    isChecked = isAutoOn
+                    setOnCheckedChangeListener { buttonView, isChecked ->
+                        if (!buttonView.isPressed) return@setOnCheckedChangeListener
+                        if (!isChecked) {
+                            loginVault.setAutoLoginAccount(entry.origin, null)
+                            Toast.makeText(this@MainActivity, "Auto-Login disabled", Toast.LENGTH_SHORT).show()
+                            renderPasswordsTab()
+                            return@setOnCheckedChangeListener
+                        }
+                        buttonView.isChecked = false
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle("Enable Auto-Login?")
+                            .setMessage(
+                                "This will sign into '${entry.username}' on $hostLabel automatically without asking for fingerprint each time.\n\n" +
+                                    "Only one account per site can be active. Anyone holding your unlocked phone can log into this account."
+                            )
+                            .setPositiveButton("Confirm") { _, _ ->
+                                loginVault.verifyUnlock(
+                                    activity = this@MainActivity,
+                                    reason = "Confirm Auto-Login for '${entry.username}'",
+                                    forceReauth = true,
+                                    onUnlocked = {
+                                        loginVault.setAutoLoginAccount(entry.origin, entry.username)
+                                        runOnUiThread {
+                                            Toast.makeText(
+                                                this@MainActivity,
+                                                "Auto-Login enabled for ${entry.username}",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            renderPasswordsTab()
+                                        }
+                                    },
+                                    onDenied = {
+                                        runOnUiThread { renderPasswordsTab() }
+                                    }
+                                )
+                            }
+                            .setNegativeButton("Cancel") { _, _ -> renderPasswordsTab() }
+                            .show()
+                    }
+                }
+                autoRow.addView(autoSwitch)
+                outerCard.addView(autoRow)
+                listContainer.addView(outerCard)
             }
 
             bottomActionBtn.visibility = View.VISIBLE

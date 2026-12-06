@@ -284,13 +284,15 @@ Include every course appearing in the timetable inside "course_short_names" as "
 
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const FULL_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const CALENDAR_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const DAY_SHORT_LABELS = {
     Monday: 'MON',
     Tuesday: 'TUE',
     Wednesday: 'WED',
     Thursday: 'THU',
     Friday: 'FRI',
-    Saturday: 'SAT'
+    Saturday: 'SAT',
+    Sunday: 'SUN'
   };
 
   function toDateKey(dt) {
@@ -626,7 +628,7 @@ Include every course appearing in the timetable inside "course_short_names" as "
 
     const refNow = (nowDate instanceof Date && !isNaN(nowDate.getTime())) ? nowDate : new Date();
     const dayOfWeek = refNow.getDay(); // 0=Sun, 1=Mon, ... 6=Sat
-    const diffToMon = (dayOfWeek === 0 ? 1 : (1 - dayOfWeek)) + (weekOffset * 7);
+    const diffToMon = (dayOfWeek === 0 ? -6 : (1 - dayOfWeek)) + (weekOffset * 7);
     const mondayDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate() + diffToMon);
     const lookup = buildSessionLookup(records, courseDetails, refNow);
 
@@ -642,7 +644,7 @@ Include every course appearing in the timetable inside "course_short_names" as "
     // 1. Collect all unique time boundaries (normalized by minutes-since-midnight)
     const timePointsByMins = new Map();
     const allSessionsByDay = {};
-    WEEKDAYS.forEach(day => {
+    CALENDAR_DAYS.forEach(day => {
       const list = Array.isArray(timetableData[day]) ? timetableData[day] : [];
       allSessionsByDay[day] = list.map(s => ({
         ...s,
@@ -667,7 +669,7 @@ Include every course appearing in the timetable inside "course_short_names" as "
       const startMins = sortedMins[i];
       const endMins = sortedMins[i + 1];
       let hasAny = false;
-      for (const day of WEEKDAYS) {
+      for (const day of CALENDAR_DAYS) {
         if (allSessionsByDay[day].some(s => s._startMins <= startMins && s._endMins >= endMins)) {
           hasAny = true;
           break;
@@ -702,7 +704,8 @@ Include every course appearing in the timetable inside "course_short_names" as "
             <tbody>
     `;
 
-    WEEKDAYS.forEach((day, dayIdx) => {
+    const weekendOffDays = [];
+    CALENDAR_DAYS.forEach((day, dayIdx) => {
       const rawSessions = allSessionsByDay[day];
       const filtered = rawSessions.filter(s =>
         activeBatch === 'ALL' || s.batch === null || s.batch === undefined || s.batch === activeBatch
@@ -711,6 +714,13 @@ Include every course appearing in the timetable inside "course_short_names" as "
       const rowDate = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + dayIdx);
       const dateLabel = formatShortDate(rowDate);
       const dayResolution = resolveDaySessionsWithStatus(filtered, rowDate, records, lookup);
+      if ((day === 'Saturday' || day === 'Sunday') && filtered.length === 0) {
+        weekendOffDays.push({
+          label: `${dateLabel} ${day}`,
+          isToday: dayResolution.isToday
+        });
+        return;
+      }
       const statusBySession = new Map();
       dayResolution.resolved.forEach(item => {
         statusBySession.set(item.session, item);
@@ -816,7 +826,19 @@ Include every course appearing in the timetable inside "course_short_names" as "
     html += `
             </tbody>
           </table>
-        </div>
+        </div>`;
+
+    if (weekendOffDays.length > 0) {
+      const parts = weekendOffDays.map(item =>
+        item.isToday
+          ? `<span style="color:#2563eb; font-weight:700; background:#eff6ff; padding:2px 6px; border-radius:5px;">${escapeHtml(item.label)}</span>`
+          : `<span>${escapeHtml(item.label)}</span>`
+      );
+      const verb = weekendOffDays.length > 1 ? "don't have lectures" : "doesn't have lectures";
+      html += `<div style="margin-top:8px; font-size:11.5px; color:#64748b; text-align:center;">${parts.join(' and ')} ${verb}.</div>`;
+    }
+
+    html += `
       </div>
     `;
 
@@ -831,12 +853,12 @@ Include every course appearing in the timetable inside "course_short_names" as "
     const weekOffset = Number(opts.weekOffset) || 0;
 
     const dayOfWeek = refNow.getDay();
-    const diffToMon = (dayOfWeek === 0 ? 1 : (1 - dayOfWeek)) + (weekOffset * 7);
+    const diffToMon = (dayOfWeek === 0 ? -6 : (1 - dayOfWeek)) + (weekOffset * 7);
     const mon = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate() + diffToMon);
-    const sat = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 5);
+    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
     const weekRangeLabel = weekOffset === 0
-      ? `This Week (${formatShortDate(mon)} – ${formatShortDate(sat)})`
-      : `${formatShortDate(mon)} – ${formatShortDate(sat)} ${sat.getFullYear()}`;
+      ? `This Week (${formatShortDate(mon)} – ${formatShortDate(sun)})`
+      : `${formatShortDate(mon)} – ${formatShortDate(sun)} ${sun.getFullYear()}`;
 
     const prevIcon = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
     const nextIcon = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;

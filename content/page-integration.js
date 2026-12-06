@@ -527,8 +527,9 @@
             </div>
 
             <div class="nsa-cal-body">
-              <div id="nsa-cal-loading-view" class="nsa-cal-loading" role="status" aria-live="polite" style="display:none;">
-                Loading saved timetable...
+              <div id="nsa-cal-loading-view" class="nsa-cal-loading" role="status" aria-live="polite" style="display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:36px 16px;">
+                <span style="width:24px; height:24px; border:3px solid #dbeafe; border-top-color:#2563eb; border-radius:50%; display:inline-block; animation: nsaCalSpin 0.8s linear infinite;"></span>
+                <span id="nsa-cal-loading-text" style="font-size:13px; font-weight:600; color:#334155;">Finding timetable online...</span>
               </div>
 
               <!-- Import View (3-Step Setup) -->
@@ -588,15 +589,7 @@
             </div>
 
             <div class="nsa-cal-footer" id="nsa-cal-footer-import">
-              <div class="unified-footer-pill">
-                <span class="footer-made-by-text">Made with <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="#ef4444" stroke="#ef4444" style="vertical-align: -1px; display: inline-block;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by</span>
-                <a href="https://github.com/shrey113" target="_blank" rel="noopener" class="github-log-badge" title="GitHub: shrey113">
-                  <span class="github-log-icon-circle">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-                  </span>
-                  <span class="github-log-text">shrey113</span>
-                </a>
-              </div>
+              <button id="nsa-cal-check-repo-btn" type="button" style="background:none !important; border:none !important; padding:4px 0 !important; color:#2563eb !important; font-size:12.5px !important; font-weight:600 !important; cursor:pointer !important; text-decoration:underline !important; text-underline-offset:3px !important;">Find Online on GitHub</button>
               <div class="nsa-cal-footer-actions">
                 <button id="nsa-calendar-cancel" type="button" class="nsa-cal-cancel-btn">Cancel</button>
                 <button id="nsa-calendar-submit-btn" type="button" class="nsa-cal-submit-btn">Submit Timetable</button>
@@ -815,6 +808,10 @@
       if (calClose) calClose.addEventListener('click', () => this.closeCalendarModal());
       if (calBack) calBack.addEventListener('click', () => this.closeCalendarModal());
       if (calCancel) calCancel.addEventListener('click', () => this.closeCalendarModal());
+      const checkRepoBtn = document.getElementById('nsa-cal-check-repo-btn');
+      if (checkRepoBtn) {
+        checkRepoBtn.addEventListener('click', () => this.tryAutoFetchRemoteTimetable({ manual: true }));
+      }
 
       if (calCopyBtn) {
         calCopyBtn.addEventListener('click', async () => {
@@ -1130,6 +1127,30 @@
       return root.TimetableUtils ? root.TimetableUtils.buildPrompt(records) : '';
     }
 
+    showFindingOnlineView(text = 'Finding timetable online...') {
+      const loadingView = document.getElementById('nsa-cal-loading-view');
+      const loadingText = document.getElementById('nsa-cal-loading-text');
+      const importView = document.getElementById('nsa-cal-import-view');
+      const ttView = document.getElementById('nsa-cal-timetable-view');
+      const footerImport = document.getElementById('nsa-cal-footer-import');
+      const footerView = document.getElementById('nsa-cal-footer-view');
+      const headerActions = document.getElementById('nsa-tt-header-actions');
+      const branchBadge = document.getElementById('nsa-tt-branch-badge');
+      const titleEl = document.getElementById('nsa-cal-title');
+      const subEl = document.querySelector('#nsa-calendar-modal .nsa-cal-sub');
+
+      if (loadingText) loadingText.textContent = text;
+      if (loadingView) loadingView.style.display = 'flex';
+      if (importView) importView.style.display = 'none';
+      if (ttView) ttView.style.display = 'none';
+      if (footerImport) footerImport.style.setProperty('display', 'none', 'important');
+      if (footerView) footerView.style.setProperty('display', 'none', 'important');
+      if (headerActions) headerActions.style.setProperty('display', 'none', 'important');
+      if (branchBadge) branchBadge.style.display = 'none';
+      if (titleEl) titleEl.textContent = 'Weekly Timetable';
+      if (subEl) subEl.textContent = 'Checking shared class timetables...';
+    }
+
     showImportView() {
       const modalEl = document.getElementById('nsa-calendar-modal');
       if (modalEl) modalEl.classList.remove('nsa-cal-modal-wide');
@@ -1367,23 +1388,43 @@
       widget.innerHTML = root.TimetableUtils.renderSyncFooterHTML(this.syncStatus, this.courseDetails, recs, msgOverride);
     }
 
-    async tryAutoFetchRemoteTimetable() {
-      if (!root.TimetableUtils || typeof root.TimetableUtils.fetchRemoteIndex !== 'function') return;
+    async tryAutoFetchRemoteTimetable({ manual = false } = {}) {
+      if (!root.TimetableUtils || typeof root.TimetableUtils.fetchRemoteIndex !== 'function') {
+        if (!manual) this.showImportView();
+        return;
+      }
       const statusEl = document.getElementById('nsa-calendar-status');
+      const checkBtn = document.getElementById('nsa-cal-check-repo-btn');
       const records = this.records && this.records.length
         ? this.records
         : (root.attendanceDetector ? root.attendanceDetector.extractAttendance() : []);
-      if (!records || records.length === 0) return;
+      if (!records || records.length === 0) {
+        if (!manual) this.showImportView();
+        if (manual && statusEl) {
+          statusEl.className = 'nsa-cal-status error';
+          statusEl.textContent = 'Open attendance report first to match subjects.';
+        }
+        return;
+      }
+
+      if (manual && checkBtn) {
+        checkBtn.disabled = true;
+        checkBtn.textContent = 'Checking Repo...';
+      }
 
       try {
-        if (statusEl) {
+        if (manual && statusEl) {
           statusEl.className = 'nsa-cal-status';
-          statusEl.textContent = 'Checking shared class timetables...';
+          statusEl.textContent = 'Checking available timetables on Repo...';
         }
         const indexList = await root.TimetableUtils.fetchRemoteIndex();
         const matches = root.TimetableUtils.matchRemoteTimetables(records, indexList);
         if (!matches || matches.length === 0) {
-          if (statusEl) statusEl.textContent = '';
+          if (!manual) this.showImportView();
+          if (statusEl) {
+            statusEl.className = manual ? 'nsa-cal-status error' : 'nsa-cal-status';
+            statusEl.textContent = manual ? 'No matching timetable found on Repo yet.' : '';
+          }
           return;
         }
 
@@ -1400,12 +1441,14 @@
           return true;
         };
 
-        if (matches.length === 1 && matches[0].score >= 0.75) {
+        if (matches.length === 1 && matches[0].score >= 0.70) {
           const ok = await applyEntry(matches[0].entry);
           if (ok && statusEl) statusEl.textContent = '';
+          if (!ok && !manual) this.showImportView();
           return;
         }
 
+        if (!manual) this.showImportView();
         if (statusEl) {
           statusEl.className = 'nsa-cal-status nsa-cal-success';
           statusEl.innerHTML = '<span>Matching class timetables found:</span> ' + matches.slice(0, 4).map((m, idx) =>
@@ -1423,7 +1466,16 @@
           });
         }
       } catch (_) {
-        if (statusEl) statusEl.textContent = '';
+        if (!manual) this.showImportView();
+        if (statusEl) {
+          statusEl.className = manual ? 'nsa-cal-status error' : 'nsa-cal-status';
+          statusEl.textContent = manual ? 'Unable to reach GitHub Repo right now.' : '';
+        }
+      } finally {
+        if (manual && checkBtn) {
+          checkBtn.disabled = false;
+          checkBtn.textContent = 'Find Online on GitHub';
+        }
       }
     }
 
@@ -1456,8 +1508,8 @@
         if (input) input.value = JSON.stringify(saved.data, null, 2);
         await this.showTimetableView(saved.data);
       } else {
-        this.showImportView();
-        this.tryAutoFetchRemoteTimetable();
+        this.showFindingOnlineView('Finding timetable online...');
+        this.tryAutoFetchRemoteTimetable({ manual: false });
       }
 
       const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

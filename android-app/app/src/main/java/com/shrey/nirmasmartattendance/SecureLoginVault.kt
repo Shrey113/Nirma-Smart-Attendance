@@ -112,10 +112,61 @@ class SecureLoginVault(private val appContext: Context) {
         prefs.getStringSet(KEY_DOMAIN_INDEX, emptySet()).orEmpty().toSet()
 
     @Synchronized
+    fun getAutoLoginUsername(domain: String): String? {
+        val targetHost = normalizeHost(domain)
+        if (targetHost.isEmpty()) return null
+        val raw = prefs.getString(KEY_AUTO_LOGIN_ACCOUNTS, null) ?: return null
+        return try {
+            val obj = JSONObject(raw)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val savedHost = keys.next()
+                if (targetHost == savedHost ||
+                    targetHost.endsWith(".$savedHost") ||
+                    savedHost.endsWith(".$targetHost")
+                ) {
+                    return obj.optString(savedHost).takeIf { it.isNotBlank() }
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    @Synchronized
+    fun isAutoLoginEnabled(origin: String, username: String): Boolean {
+        val targetHost = normalizeHost(origin)
+        if (targetHost.isEmpty() || username.isBlank()) return false
+        return getAutoLoginUsername(targetHost) == username
+    }
+
+    @Synchronized
+    fun setAutoLoginAccount(origin: String, username: String?) {
+        val targetHost = normalizeHost(origin)
+        if (targetHost.isEmpty()) return
+        val raw = prefs.getString(KEY_AUTO_LOGIN_ACCOUNTS, null)
+        val obj = try {
+            if (!raw.isNullOrBlank()) JSONObject(raw) else JSONObject()
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        if (username.isNullOrBlank()) {
+            obj.remove(targetHost)
+        } else {
+            obj.put(targetHost, username)
+        }
+        prefs.edit().putString(KEY_AUTO_LOGIN_ACCOUNTS, obj.toString()).apply()
+    }
+
+    @Synchronized
     fun deleteLogin(origin: String, username: String) {
         val targetHost = normalizeHost(origin)
         val filtered = loadAllInternal().filterNot {
             normalizeHost(it.origin) == targetHost && it.username == username
+        }
+        if (getAutoLoginUsername(targetHost) == username) {
+            setAutoLoginAccount(targetHost, null)
         }
         persistAllInternal(filtered)
     }
@@ -127,6 +178,7 @@ class SecureLoginVault(private val appContext: Context) {
             .remove(KEY_ENCRYPTED_BLOB)
             .remove(KEY_DOMAIN_INDEX)
             .remove(KEY_DOMAIN_USER_HINTS)
+            .remove(KEY_AUTO_LOGIN_ACCOUNTS)
             .apply()
     }
 
@@ -137,10 +189,11 @@ class SecureLoginVault(private val appContext: Context) {
     fun verifyUnlock(
         activity: Activity,
         reason: String,
+        forceReauth: Boolean = false,
         onUnlocked: () -> Unit,
         onDenied: () -> Unit
     ) {
-        if (isUnlockedForSession) {
+        if (isUnlockedForSession && !forceReauth) {
             onUnlocked()
             return
         }
@@ -150,7 +203,7 @@ class SecureLoginVault(private val appContext: Context) {
         }
 
         val now = SystemClock.elapsedRealtime()
-        if (lastDeniedElapsedMs > 0L && (now - lastDeniedElapsedMs) < DENY_COOLDOWN_MS) {
+        if (!forceReauth && lastDeniedElapsedMs > 0L && (now - lastDeniedElapsedMs) < DENY_COOLDOWN_MS) {
             onDenied()
             return
         }
@@ -361,6 +414,7 @@ class SecureLoginVault(private val appContext: Context) {
         private const val KEY_ENCRYPTED_BLOB = "encrypted_logins_v1"
         private const val KEY_DOMAIN_INDEX = "saved_domains_v1"
         private const val KEY_DOMAIN_USER_HINTS = "saved_domain_user_hints_v1"
+        private const val KEY_AUTO_LOGIN_ACCOUNTS = "auto_login_accounts_v1"
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
         private const val KEY_ALIAS = "nsa_password_vault_key"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
