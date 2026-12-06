@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Nirma Smart Attendance",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Intelligent attendance calculator & scenario simulator for Nirma University Student Portal.",
   "icons": {
     "16": "assets/icons/icon16.png",

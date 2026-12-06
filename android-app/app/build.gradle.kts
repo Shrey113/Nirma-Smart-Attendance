@@ -96,7 +96,7 @@ android {
         applicationId = "com.shrey.nirmasmartattendance"
         minSdk = 26
         targetSdk = 35
-        versionCode = 110
+        versionCode = 111
         versionName = extVersionName
 
         ndk {
