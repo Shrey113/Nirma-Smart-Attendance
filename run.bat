@@ -40,12 +40,15 @@ if /I "%A%"=="release"      ( set "MODE=3" & shift & goto :parse_args )
 if /I "%A%"=="release-only" ( set "MODE=4" & shift & goto :parse_args )
 if /I "%A%"=="debug-only"   ( set "MODE=5" & shift & goto :parse_args )
 if /I "%A%"=="sync"         ( set "MODE=6" & shift & goto :parse_args )
+if /I "%A%"=="add sub"      ( set "MODE=7" & shift & goto :parse_args )
+if /I "%A%"=="add-sub"      ( set "MODE=7" & shift & goto :parse_args )
 if "%A%"=="1" ( set "MODE=1" & shift & goto :parse_args )
 if "%A%"=="2" ( set "MODE=2" & shift & goto :parse_args )
 if "%A%"=="3" ( set "MODE=3" & shift & goto :parse_args )
 if "%A%"=="4" ( set "MODE=4" & shift & goto :parse_args )
 if "%A%"=="5" ( set "MODE=5" & shift & goto :parse_args )
 if "%A%"=="6" ( set "MODE=6" & shift & goto :parse_args )
+if "%A%"=="7" ( set "MODE=7" & shift & goto :parse_args )
 set "ARG_TARGET=%A%"
 shift
 goto :parse_args
@@ -63,11 +66,13 @@ echo   [3] Release APK  - Sync ext, build minified APK, install ^& launch
 echo   [4] Build Release APK only
 echo   [5] Build Debug APK only
 echo   [6] Sync Extension Assets only (utils/content/dashboard/icons)
+echo   [7] Add Timetable JSON (Developer GUI)
 echo.
-set /p "MODE=Choose action [1-6, default 1]: "
+set /p "MODE=Choose action [1-7, default 1]: "
 if "%MODE%"=="" set "MODE=1"
 
 :run_mode
+if "%MODE%"=="7" goto :do_add_subject
 if "%MODE%"=="6" goto :do_sync_only
 if "%MODE%"=="4" goto :do_release_only
 if "%MODE%"=="5" goto :do_debug_only
@@ -82,6 +87,16 @@ if errorlevel 1 exit /b 1
 if "%MODE%"=="2" goto :stream_logs
 if "%MODE%"=="3" goto :do_release_install
 goto :do_debug_install
+
+:do_add_subject
+if not exist "%ROOT_DIR%\add_subject.py" (
+    echo [ERROR] add_subject.py not found at: %ROOT_DIR%\add_subject.py
+    exit /b 1
+)
+echo.
+echo ^> Launching Timetable Publisher GUI...
+python "%ROOT_DIR%\add_subject.py"
+goto :eof
 
 :do_sync_only
 echo.

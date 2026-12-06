@@ -1367,6 +1367,66 @@
       widget.innerHTML = root.TimetableUtils.renderSyncFooterHTML(this.syncStatus, this.courseDetails, recs, msgOverride);
     }
 
+    async tryAutoFetchRemoteTimetable() {
+      if (!root.TimetableUtils || typeof root.TimetableUtils.fetchRemoteIndex !== 'function') return;
+      const statusEl = document.getElementById('nsa-calendar-status');
+      const records = this.records && this.records.length
+        ? this.records
+        : (root.attendanceDetector ? root.attendanceDetector.extractAttendance() : []);
+      if (!records || records.length === 0) return;
+
+      try {
+        if (statusEl) {
+          statusEl.className = 'nsa-cal-status';
+          statusEl.textContent = 'Checking shared class timetables...';
+        }
+        const indexList = await root.TimetableUtils.fetchRemoteIndex();
+        const matches = root.TimetableUtils.matchRemoteTimetables(records, indexList);
+        if (!matches || matches.length === 0) {
+          if (statusEl) statusEl.textContent = '';
+          return;
+        }
+
+        const applyEntry = async (entry) => {
+          const data = await root.TimetableUtils.fetchRemoteTimetable(entry.file_name);
+          const check = this.validateTimetableSchema(data);
+          if (!check.valid) return false;
+          if (root.AttendanceStorage && typeof root.AttendanceStorage.saveTimetable === 'function') {
+            await root.AttendanceStorage.saveTimetable(data);
+          }
+          const input = document.getElementById('nsa-calendar-json-input');
+          if (input) input.value = JSON.stringify(data, null, 2);
+          await this.showTimetableView(data);
+          return true;
+        };
+
+        if (matches.length === 1 && matches[0].score >= 0.75) {
+          const ok = await applyEntry(matches[0].entry);
+          if (ok && statusEl) statusEl.textContent = '';
+          return;
+        }
+
+        if (statusEl) {
+          statusEl.className = 'nsa-cal-status nsa-cal-success';
+          statusEl.innerHTML = '<span>Matching class timetables found:</span> ' + matches.slice(0, 4).map((m, idx) =>
+            `<button type="button" class="nsa-cal-copy-btn" data-remote-idx="${idx}" style="margin:4px 4px 0 0;">${this.escapeHtml(m.entry.title || m.entry.file_name)}</button>`
+          ).join('');
+          statusEl.querySelectorAll('[data-remote-idx]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const idx = Number(btn.getAttribute('data-remote-idx'));
+              const chosen = matches[idx];
+              if (!chosen) return;
+              btn.disabled = true;
+              btn.textContent = 'Loading...';
+              await applyEntry(chosen.entry);
+            });
+          });
+        }
+      } catch (_) {
+        if (statusEl) statusEl.textContent = '';
+      }
+    }
+
     async openCalendarModal(triggerEl = null) {
       clearTimeout(this._calCloseTimer);
       const overlay = document.getElementById('nsa-calendar-overlay');
@@ -1397,6 +1457,7 @@
         await this.showTimetableView(saved.data);
       } else {
         this.showImportView();
+        this.tryAutoFetchRemoteTimetable();
       }
 
       const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

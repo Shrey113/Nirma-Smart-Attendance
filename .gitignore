@@ -7,6 +7,7 @@ log.md
 data/for_test/
 for_test/
 out/
+add_subject.py
 
 # OS and Editor Artifacts
 .DS_Store

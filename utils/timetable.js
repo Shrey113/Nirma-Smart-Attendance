@@ -1146,6 +1146,74 @@ Include every course appearing in the timetable inside "course_short_names" as "
     window.addEventListener('resize', hide, { passive: true });
   }
 
+  const REMOTE_INDEX_URL = 'https://raw.githubusercontent.com/Shrey113/Nirma-Smart-Attendance/main/timetables/index.json';
+  const REMOTE_BASE_URL = 'https://raw.githubusercontent.com/Shrey113/Nirma-Smart-Attendance/main/timetables/';
+
+  function normalizeSubjectKey(name) {
+    return String(name || '')
+      .toLowerCase()
+      .replace(/\((lecture|practical|lab|tutorial)[^)]*\)/gi, ' ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function matchRemoteTimetables(localRecords, indexList) {
+    if (!Array.isArray(localRecords) || !Array.isArray(indexList) || localRecords.length === 0) {
+      return [];
+    }
+    const localSet = new Set(
+      localRecords
+        .map(r => normalizeSubjectKey(r && (r.subject || r.name || r.courseName)))
+        .filter(Boolean)
+    );
+    if (localSet.size === 0) return [];
+
+    const matches = [];
+    for (const entry of indexList) {
+      if (!entry || !entry.file_name || !Array.isArray(entry.subjects) || entry.subjects.length === 0) {
+        continue;
+      }
+      const remoteSet = new Set(entry.subjects.map(normalizeSubjectKey).filter(Boolean));
+      if (remoteSet.size === 0) continue;
+
+      let hit = 0;
+      for (const s of localSet) {
+        if (remoteSet.has(s)) {
+          hit++;
+        } else {
+          for (const rs of remoteSet) {
+            if ((s.length >= 4 && rs.includes(s)) || (rs.length >= 4 && s.includes(rs))) {
+              hit++;
+              break;
+            }
+          }
+        }
+      }
+      const denom = Math.max(localSet.size, remoteSet.size);
+      const score = denom > 0 ? hit / denom : 0;
+      if (score >= 0.70) {
+        matches.push({ entry, score });
+      }
+    }
+    matches.sort((a, b) => b.score - a.score);
+    return matches;
+  }
+
+  async function fetchRemoteIndex() {
+    const res = await fetch(REMOTE_INDEX_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch timetable index');
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  }
+
+  async function fetchRemoteTimetable(fileName) {
+    const cleanFile = String(fileName || '').replace(/^\/+/, '');
+    if (!cleanFile) throw new Error('Invalid timetable file name');
+    const res = await fetch(REMOTE_BASE_URL + encodeURIComponent(cleanFile), { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch timetable JSON');
+    return await res.json();
+  }
+
   return {
     WEEKDAYS,
     escapeHtml,
@@ -1158,6 +1226,9 @@ Include every course appearing in the timetable inside "course_short_names" as "
     validateTimetableSchema,
     buildPrompt,
     renderTimetableGridHTML,
-    renderCalendarViewHTML
+    renderCalendarViewHTML,
+    matchRemoteTimetables,
+    fetchRemoteIndex,
+    fetchRemoteTimetable
   };
 });

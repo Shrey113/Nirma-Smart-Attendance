@@ -25,7 +25,8 @@
     "scripting"
   ],
   "host_permissions": [
-    "https://mis.nirmauni.ac.in/*"
+    "https://mis.nirmauni.ac.in/*",
+    "https://raw.githubusercontent.com/*"
   ],
   "content_scripts": [
     {
