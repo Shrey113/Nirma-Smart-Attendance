@@ -4,6 +4,14 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
+  const extVersion = (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getManifest === 'function')
+    ? (chrome.runtime.getManifest()?.version || '')
+    : '';
+  const subTitleEl = document.querySelector('.nsa-header .nsa-sub');
+  if (subTitleEl && extVersion) {
+    subTitleEl.textContent = `Leave & Target Calculator (V.${extVersion})`;
+  }
+
   const inactiveState = document.getElementById('inactiveState');
   const activeState = document.getElementById('activeState');
   let activeFilter = 'all';

@@ -300,6 +300,12 @@
       const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
       const calDayShort = dayNames[now.getDay()];
       const calDayNum = now.getDate();
+      const extVersion = (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getManifest === 'function')
+        ? (chrome.runtime.getManifest()?.version || '')
+        : '';
+      const versionSubHtml = extVersion
+        ? `Leave &amp; Target Calculator (V.${extVersion})`
+        : 'Leave &amp; Target Calculator';
 
       wrapper.innerHTML = `
         <!-- Slide-out Drawer Backdrop -->
@@ -393,7 +399,7 @@
             <img src="${chrome.runtime.getURL('assets/icons/icon48.png')}" class="nsa-floating-logo" alt="Logo">
             <div class="nsa-floating-text">
               <span class="nsa-floating-title">Smart Attendance</span>
-              <span class="nsa-floating-sub">Leave &amp; Target Calculator</span>
+              <span class="nsa-floating-sub">${versionSubHtml}</span>
             </div>
           </button>
         </div>
@@ -409,7 +415,7 @@
               <img src="${chrome.runtime.getURL('assets/icons/icon48.png')}" class="nsa-fpopup-logo" alt="Logo">
               <div>
                 <h4 class="nsa-fpopup-title">Smart Attendance</h4>
-                <span class="nsa-fpopup-sub">Leave &amp; Target Calculator</span>
+                <span class="nsa-fpopup-sub">${versionSubHtml}</span>
               </div>
             </div>
             <div class="nsa-fpopup-header-right">
