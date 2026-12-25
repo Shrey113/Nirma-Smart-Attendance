@@ -43,9 +43,12 @@ Select an installation guide above for detailed setup instructions.
 
 ---
 
-## 3. Privacy & Safety (100% Local — Zero API Calls)
+## 3. Privacy & Safety
 
-- **Pure Client-Side Reading:** Data is parsed directly from the table HTML already rendered in your browser.
-- **Zero API Calls / Zero Network Requests:** Makes **zero** fetch/HTTP/API requests to any server. Zero external servers or tracking.
-- **Zero Server Footprint:** The university server only delivers the original page; all calculations and overlays execute strictly in local browser memory.
-- **100% Safe & Undetectable:** Credentials, cookies, and server data are never touched, submitted, or transmitted.
+- **Calculated on your device:** Your attendance is read from the portal page in your browser, and the results are saved only there.
+- **Requests to the Nirma portal:** While your report is open, the extension loads each course's Details page from the portal with your existing login, as if you had opened it yourself.
+- **Requests to GitHub:** To look up a class timetable, it downloads public files from this repository. Your attendance and subjects are not sent.
+- **No developer server, no tracking:** There is no backend and no analytics.
+- **Passwords:** The extension does not read them. The Android app can save your login if you want, encrypted on your phone.
+
+Details are in the [privacy policy](https://shrey113.github.io/Nirma-Smart-Attendance/privacy.html).
