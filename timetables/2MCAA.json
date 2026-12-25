@@ -1,0 +1,350 @@
+{
+  "timetable_title": "Classwise Time Table (ODD Term 2026-27)",
+  "institution": "Nirma University",
+  "department": "Computer Science & Engineering Department",
+  "branch": "2MCAA",
+  "academic_term": "ODD",
+  "academic_year": "2026-27",
+  "status": "not_started",
+  "available_batches": [
+    "A1",
+    "A2",
+    "A3"
+  ],
+  "selected_batch": "ALL",
+  "Monday": [
+    {
+      "course": "Design and Analysis of Algorithms",
+      "type": "Lecture",
+      "batch": null,
+      "start": "08:40 AM",
+      "end": "09:35 AM",
+      "faculty": "LG",
+      "room": "W302"
+    },
+    {
+      "course": "Python Programming",
+      "type": "Practical",
+      "batch": "A3",
+      "start": "09:50 AM",
+      "end": "11:40 AM",
+      "faculty": "MNR",
+      "room": "W409"
+    },
+    {
+      "course": "Python Programming",
+      "type": "Practical",
+      "batch": "A2",
+      "start": "09:50 AM",
+      "end": "11:40 AM",
+      "faculty": "VM",
+      "room": "W407"
+    },
+    {
+      "course": "Software Engineering",
+      "type": "Practical",
+      "batch": "A1",
+      "start": "09:50 AM",
+      "end": "11:40 AM",
+      "faculty": "RD",
+      "room": "W507"
+    },
+    {
+      "course": "Python Programming",
+      "type": "Practical",
+      "batch": "A2",
+      "start": "12:35 PM",
+      "end": "02:25 PM",
+      "faculty": "VM",
+      "room": "W5111"
+    },
+    {
+      "course": "Software Engineering",
+      "type": "Practical",
+      "batch": "A3",
+      "start": "12:35 PM",
+      "end": "02:25 PM",
+      "faculty": "RD",
+      "room": "W508"
+    },
+    {
+      "course": "Design and Analysis of Algorithms",
+      "type": "Practical",
+      "batch": "A1",
+      "start": "12:35 PM",
+      "end": "02:25 PM",
+      "faculty": "LG",
+      "room": "W502"
+    }
+  ],
+  "Tuesday": [
+    {
+      "course": "Probability and statistics",
+      "type": "Lecture",
+      "batch": null,
+      "start": "08:40 AM",
+      "end": "09:35 AM",
+      "faculty": "DS",
+      "room": "W302"
+    },
+    {
+      "course": "Software Engineering",
+      "type": "Lecture",
+      "batch": null,
+      "start": "09:50 AM",
+      "end": "10:45 AM",
+      "faculty": "RD",
+      "room": "W301"
+    },
+    {
+      "course": "Communication Skills",
+      "type": "Lecture",
+      "batch": null,
+      "start": "10:45 AM",
+      "end": "11:40 AM",
+      "faculty": "MRR",
+      "room": "W301"
+    },
+    {
+      "course": "Software Engineering",
+      "type": "Practical",
+      "batch": "A2",
+      "start": "12:35 PM",
+      "end": "02:25 PM",
+      "faculty": "RD",
+      "room": "W505"
+    },
+    {
+      "course": "Internet of Things",
+      "type": "Practical",
+      "batch": "A3",
+      "start": "12:35 PM",
+      "end": "02:25 PM",
+      "faculty": "VD",
+      "room": "W409"
+    },
+    {
+      "course": "Micro service Architecture and Programming",
+      "type": "Practical",
+      "batch": "A1",
+      "start": "12:35 PM",
+      "end": "02:25 PM",
+      "faculty": "SP",
+      "room": "E1108C"
+    }
+  ],
+  "Wednesday": [
+    {
+      "course": "Internet of Things",
+      "type": "Lecture",
+      "batch": null,
+      "start": "07:45 AM",
+      "end": "08:40 AM",
+      "faculty": "VD",
+      "room": "W301"
+    },
+    {
+      "course": "Micro service Architecture and Programming",
+      "type": "Lecture",
+      "batch": null,
+      "start": "09:50 AM",
+      "end": "10:45 AM",
+      "faculty": "SP",
+      "room": "W301"
+    },
+    {
+      "course": "Communication Skills",
+      "type": "Practical",
+      "batch": "A3",
+      "start": "10:45 AM",
+      "end": "11:40 AM",
+      "faculty": "MNT",
+      "room": "W503"
+    },
+    {
+      "course": "Communication Skills",
+      "type": "Practical",
+      "batch": "A1",
+      "start": "10:45 AM",
+      "end": "11:40 AM",
+      "faculty": "MSB",
+      "room": "W409A"
+    },
+    {
+      "course": "Communication Skills",
+      "type": "Practical",
+      "batch": "A2",
+      "start": "10:45 AM",
+      "end": "11:40 AM",
+      "faculty": "MRR",
+      "room": "W409"
+    },
+    {
+      "course": "Design and Analysis of Algorithms",
+      "type": "Lecture",
+      "batch": null,
+      "start": "12:35 PM",
+      "end": "01:30 PM",
+      "faculty": "LG",
+      "room": "W306"
+    },
+    {
+      "course": "Software Engineering",
+      "type": "Lecture",
+      "batch": null,
+      "start": "01:30 PM",
+      "end": "02:25 PM",
+      "faculty": "RD",
+      "room": "W306"
+    }
+  ],
+  "Thursday": [
+    {
+      "course": "Internet of Things",
+      "type": "Practical",
+      "batch": "A2",
+      "start": "07:45 AM",
+      "end": "09:35 AM",
+      "faculty": "VD",
+      "room": "W409"
+    },
+    {
+      "course": "Python Programming",
+      "type": "Practical",
+      "batch": "A1",
+      "start": "07:45 AM",
+      "end": "09:35 AM",
+      "faculty": "VM",
+      "room": "W508"
+    },
+    {
+      "course": "Micro service Architecture and Programming",
+      "type": "Practical",
+      "batch": "A3",
+      "start": "07:45 AM",
+      "end": "09:35 AM",
+      "faculty": "DAP",
+      "room": "W5067"
+    },
+    {
+      "course": "Micro service Architecture and Programming",
+      "type": "Lecture",
+      "batch": null,
+      "start": "09:50 AM",
+      "end": "10:45 AM",
+      "faculty": "SP",
+      "room": "W302"
+    },
+    {
+      "course": "Probability and statistics",
+      "type": "Lecture",
+      "batch": null,
+      "start": "10:45 AM",
+      "end": "11:40 AM",
+      "faculty": "DS",
+      "room": "W302"
+    },
+    {
+      "course": "Internet of Things",
+      "type": "Practical",
+      "batch": "A1",
+      "start": "12:35 PM",
+      "end": "02:25 PM",
+      "faculty": "VD",
+      "room": "W409"
+    },
+    {
+      "course": "Design and Analysis of Algorithms",
+      "type": "Practical",
+      "batch": "A2",
+      "start": "12:35 PM",
+      "end": "02:25 PM",
+      "faculty": "LG",
+      "room": "E4031"
+    },
+    {
+      "course": "Python Programming",
+      "type": "Practical",
+      "batch": "A3",
+      "start": "12:35 PM",
+      "end": "02:25 PM",
+      "faculty": "MNR",
+      "room": "W5065"
+    }
+  ],
+  "Friday": [
+    {
+      "course": "Software Engineering",
+      "type": "Lecture",
+      "batch": null,
+      "start": "07:45 AM",
+      "end": "08:40 AM",
+      "faculty": "RD",
+      "room": "W302"
+    },
+    {
+      "course": "Design and Analysis of Algorithms",
+      "type": "Lecture",
+      "batch": null,
+      "start": "08:40 AM",
+      "end": "09:35 AM",
+      "faculty": "LG",
+      "room": "W302"
+    },
+    {
+      "course": "Python Programming",
+      "type": "Practical",
+      "batch": "A1",
+      "start": "09:50 AM",
+      "end": "11:40 AM",
+      "faculty": "PVK",
+      "room": "W502"
+    },
+    {
+      "course": "Micro service Architecture and Programming",
+      "type": "Practical",
+      "batch": "A2",
+      "start": "09:50 AM",
+      "end": "11:40 AM",
+      "faculty": "DAP",
+      "room": "W503"
+    },
+    {
+      "course": "Design and Analysis of Algorithms",
+      "type": "Practical",
+      "batch": "A3",
+      "start": "09:50 AM",
+      "end": "11:40 AM",
+      "faculty": "LG",
+      "room": "W5067"
+    },
+    {
+      "course": "Micro service Architecture and Programming",
+      "type": "Lecture",
+      "batch": null,
+      "start": "12:35 PM",
+      "end": "01:30 PM",
+      "faculty": "SP",
+      "room": "W301"
+    },
+    {
+      "course": "Internet of Things",
+      "type": "Lecture",
+      "batch": null,
+      "start": "01:30 PM",
+      "end": "02:25 PM",
+      "faculty": "VD",
+      "room": "W301"
+    }
+  ],
+  "Saturday": [],
+  "course_short_names": {
+    "Design and Analysis of Algorithms": "DAA",
+    "Software Engineering": "SE",
+    "Internet of Things": "IOT",
+    "Python Programming": "PP",
+    "Probability and statistics": "PS",
+    "Communication Skills": "CS",
+    "Micro service Architecture and Programming": "MAP"
+  }
+}

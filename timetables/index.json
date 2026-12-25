@@ -12,5 +12,20 @@
       "Computer Networks",
       "Capstone Course"
     ]
+  },
+  {
+    "id": "2MCAA",
+    "file_name": "2MCAA.json",
+    "title": "Classwise Time Table (ODD Term 2026-27)",
+    "status": "not_started",
+    "subjects": [
+      "Design and Analysis of Algorithms",
+      "Software Engineering",
+      "Internet of Things",
+      "Python Programming",
+      "Probability and statistics",
+      "Communication Skills",
+      "Micro service Architecture and Programming"
+    ]
   }
 ]
