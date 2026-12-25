@@ -561,7 +561,9 @@
         <ul>
           <li><strong>Zero Remote Servers:</strong> The developer does not operate any backend server, database, or API endpoint for this extension.</li>
           <li><strong>Requests to the Nirma portal (<code>mis.nirmauni.ac.in</code>):</strong> While your attendance report is open, the extension loads the Details page of each course, automatically or when you press Refresh or Sync. It submits the portal's own page form to the portal, and your browser includes your login session, exactly as when you open Details yourself. It also asks the portal for its current date and time.</li>
-          <li><strong>Requests to GitHub (<code>raw.githubusercontent.com</code>):</strong> When you open the calendar without a saved timetable, or press "Find Online on GitHub", the extension downloads the public timetable list and, if one fits, that timetable file. Your subjects are compared on your device and are not sent. As with any download, GitHub sees your IP address and which file was requested.</li>
+          <li><strong>Finding your term and timetable:</strong> When you open the attendance report, the extension checks up to three recent terms on the portal to find the one with attendance, and loads your own timetable from the portal's Student Timetable Report. The timetable is saved only on your device.</li>
+          <li><strong>Marks, SGPA and CGPA:</strong> When you open the marks popup or press sync in it, the extension loads your own marks for the open term from the portal's Student Exam Marks Detail page, and your SGPA and CGPA from its Exam Result page. Reopening the popup uses the saved copy for up to 6 hours. They are saved only on your device.</li>
+          <li><strong>Requests to GitHub (<code>raw.githubusercontent.com</code>):</strong> When you open the calendar without a saved timetable, or with only your own MIS timetable (to add the other practical batches), or press "Find Online on GitHub", the extension downloads the public timetable list and, if one fits, that timetable file. Your subjects are compared on your device and are not sent. As with any download, GitHub sees your IP address and which file was requested.</li>
           <li><strong>No other connections:</strong> The extension itself does not contact any other domain. The ChatGPT prompt for timetables is only copied to your clipboard; you decide whether to paste it anywhere.</li>
           <li><strong>No Analytics or Crash Reporting:</strong> We do not integrate Google Analytics, Sentry, Mixpanel, Firebase, or any tracking SDKs.</li>
         </ul>
@@ -606,13 +608,23 @@
               <td>Local device only</td>
             </tr>
             <tr>
+              <td><code>nsa_marks</code></td>
+              <td>Your marks for one term (exam name, type, date, marks obtained, and total) and your declared SGPA and CGPA.</td>
+              <td>Local device only</td>
+            </tr>
+            <tr>
+              <td><code>nsa_sgpa_plan</code></td>
+              <td>The expected exam marks, credits, and weights you type in the SGPA estimate.</td>
+              <td>Local device only</td>
+            </tr>
+            <tr>
               <td><code>nsa_course_details</code></td>
               <td>Date, time slot, topic, and present or absent for each session, shown in the calendar.</td>
               <td>Local device only</td>
             </tr>
             <tr>
-              <td><code>nsa_timetable_json</code>, <code>nsa_selected_batch</code>, <code>nsa_timetable_name_mode</code></td>
-              <td>Your weekly timetable, practical batch, and how course names are shown.</td>
+              <td><code>nsa_timetable_json</code>, <code>nsa_selected_batch</code>, <code>nsa_timetable_name_mode</code>, <code>nsa_timetable_show_room</code></td>
+              <td>Your weekly timetable with rooms and faculty initials, practical batch, and how course names and rooms are shown.</td>
               <td>Local device only</td>
             </tr>
             <tr>

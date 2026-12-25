@@ -21,7 +21,10 @@
     SELECTED_BATCH: 'nsa_selected_batch',
     SERVER_TIME_OFFSET: 'nsa_server_time_offset',
     TIMETABLE_NAME_MODE: 'nsa_timetable_name_mode',
-    SYNC_STATUS: 'nsa_sync_status'
+    TIMETABLE_SHOW_ROOM: 'nsa_timetable_show_room',
+    SYNC_STATUS: 'nsa_sync_status',
+    MARKS: 'nsa_marks',
+    SGPA_PLAN: 'nsa_sgpa_plan'
   };
 
   const DEFAULT_SETTINGS = {
@@ -184,6 +187,38 @@
     },
 
     /**
+     * Save marks: { term, updatedAt, results, courses }
+     */
+    async saveMarks(marks) {
+      await safeStorageSet({ [STORAGE_KEYS.MARKS]: marks });
+      return marks;
+    },
+
+    /**
+     * Get saved marks, or null
+     */
+    async getMarks() {
+      const res = await safeStorageGet([STORAGE_KEYS.MARKS]);
+      return res[STORAGE_KEYS.MARKS] || null;
+    },
+
+    /**
+     * Save what the student typed in the SGPA estimate: { see, weights, courses }
+     */
+    async saveSgpaPlan(plan) {
+      await safeStorageSet({ [STORAGE_KEYS.SGPA_PLAN]: plan });
+      return plan;
+    },
+
+    /**
+     * Get the saved SGPA estimate inputs, or null
+     */
+    async getSgpaPlan() {
+      const res = await safeStorageGet([STORAGE_KEYS.SGPA_PLAN]);
+      return res[STORAGE_KEYS.SGPA_PLAN] || null;
+    },
+
+    /**
      * Save selected practical batch preference (e.g. "ALL", "A1", "A2")
      */
     async saveSelectedBatch(batch) {
@@ -236,6 +271,22 @@
     async getTimetableNameMode() {
       const res = await safeStorageGet([STORAGE_KEYS.TIMETABLE_NAME_MODE]);
       return res[STORAGE_KEYS.TIMETABLE_NAME_MODE] === 'full' ? 'full' : 'short';
+    },
+
+    /**
+     * Save whether the timetable shows the room of each class
+     */
+    async saveTimetableShowRoom(show) {
+      await safeStorageSet({ [STORAGE_KEYS.TIMETABLE_SHOW_ROOM]: Boolean(show) });
+      return Boolean(show);
+    },
+
+    /**
+     * Get whether the timetable shows the room of each class (default true)
+     */
+    async getTimetableShowRoom() {
+      const res = await safeStorageGet([STORAGE_KEYS.TIMETABLE_SHOW_ROOM]);
+      return res[STORAGE_KEYS.TIMETABLE_SHOW_ROOM] !== false;
     },
 
     /**

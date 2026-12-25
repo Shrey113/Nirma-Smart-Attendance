@@ -1567,6 +1567,7 @@ select[name*="length"] {
 /* ==========================================================================
    Calendar Timetable Sync Modal (Centered on Desktop/Tablet, Fullscreen on Mobile)
    ========================================================================== */
+#nsa-marks-overlay,
 #nsa-calendar-overlay {
   position: fixed !important;
   inset: 0 !important;
@@ -1579,14 +1580,17 @@ select[name*="length"] {
   transition: background 0.3s ease !important;
 }
 
+#nsa-marks-overlay.open,
 #nsa-calendar-overlay.open {
   display: flex !important;
 }
 
+#nsa-marks-overlay.open.nsa-visible,
 #nsa-calendar-overlay.open.nsa-visible {
   background: rgba(15, 23, 42, 0.55) !important;
 }
 
+#nsa-marks-modal,
 #nsa-calendar-modal {
   width: 100% !important;
   max-width: 540px !important;
@@ -1921,6 +1925,7 @@ select[name*="length"] {
   color: #0f172a !important;
 }
 
+#nsa-marks-modal button:focus-visible,
 #nsa-calendar-modal button:focus-visible,
 #nsa-calendar-modal textarea:focus-visible {
   outline: 2px solid #2563eb !important;
@@ -2133,10 +2138,12 @@ select[name*="length"] {
 }
 
 @media (max-width: 639px) {
+  #nsa-marks-overlay,
   #nsa-calendar-overlay {
     padding: 0 !important;
   }
 
+  #nsa-marks-modal,
   #nsa-calendar-modal {
     width: 100vw !important;
     height: 100vh !important;
@@ -2414,6 +2421,7 @@ select[name*="length"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #nsa-marks-modal,
   #nsa-calendar-modal,
   .nsa-tt-config-menu,
   .nsa-seg-thumb,
@@ -3598,6 +3606,7 @@ select[name*="length"] {
 }
 
 @media (max-width: 639px) {
+  #nsa-marks-overlay,
   #nsa-calendar-overlay {
     position: fixed !important;
     inset: 0 !important;
@@ -3609,6 +3618,7 @@ select[name*="length"] {
     justify-content: stretch !important;
   }
 
+  #nsa-marks-modal,
   #nsa-calendar-modal,
   #nsa-calendar-modal.nsa-cal-modal-wide,
   #nsa-calendar-modal.nsa-cal-timetable-mode {
@@ -3634,3 +3644,63 @@ select[name*="length"] {
     padding: 6px 5px !important;
   }
 }
+
+/* Marks popup (frame, header and footer are shared with the timetable popup) */
+@media (min-width: 640px) {
+  #nsa-marks-modal { max-width: 500px !important; }
+}
+.nsa-marks-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nsa-marks-stat { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.nsa-marks-stat span { font-size: 12px; color: #64748b; }
+.nsa-marks-stat strong { font-size: 22px; font-weight: 800; line-height: 1.2; color: #0f172a; }
+.nsa-marks-stat strong.nsa-marks-none { font-size: 14px; font-weight: 600; line-height: 26px; color: #64748b; }
+.nsa-marks-title { margin-bottom: 4px; font-size: 13px; font-weight: 700; color: #0f172a; }
+.nsa-marks-title small { font-size: 11.5px; font-weight: 500; color: #64748b; }
+.nsa-marks-course { border-bottom: 1px solid #e2e8f0; }
+.nsa-marks-course:last-child { border-bottom: 0; }
+.nsa-marks-course summary { display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: 13px; font-weight: 600; color: #0f172a; cursor: pointer; list-style: none; }
+.nsa-marks-course summary::-webkit-details-marker { display: none; }
+.nsa-marks-course summary::after { content: ""; flex-shrink: 0; width: 6px; height: 6px; margin: -3px 3px 0 0; border: solid #64748b; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.15s ease; }
+.nsa-marks-course[open] summary::after { margin-top: 3px; transform: rotate(225deg); }
+.nsa-marks-course summary:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; border-radius: 6px; }
+.nsa-marks-course[open] { padding-bottom: 8px; }
+.nsa-marks-chip { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nsa-marks-item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0 6px 12px; font-size: 12.5px; color: #334155; }
+.nsa-marks-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nsa-marks-name small { display: block; margin-top: 2px; }
+.nsa-marks-score { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nsa-marks-course small,
+.nsa-marks-item small { font-size: 11px; font-weight: 500; color: #64748b; }
+.nsa-marks-empty { padding: 6px 0; font-size: 12.5px; color: #64748b; }
+.nsa-marks-first { padding: 32px 0; text-align: center; }
+/* SGPA estimate */
+.nsa-marks-range { display: block; margin: 12px 0 8px; font-size: 12.5px; color: #334155; }
+.nsa-marks-range input { display: block; width: 100%; height: 28px; margin: 0; accent-color: #2563eb; cursor: pointer; }
+.nsa-marks-row { display: grid; grid-template-columns: minmax(0, 1fr) 52px 56px 52px; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 600; color: #0f172a; font-variant-numeric: tabular-nums; }
+.nsa-marks-row > :not(:first-child) { text-align: right; }
+.nsa-marks-row small { font-size: 11px; font-weight: 500; color: #64748b; }
+.nsa-marks-row.nsa-marks-head { font-size: 11.5px; font-weight: 500; color: #64748b; }
+.nsa-marks-row.is-skipped [data-calc] { opacity: 0.55; }
+#nsa-marks-body .nsa-marks-input { box-sizing: border-box; width: 100%; height: 34px; margin: 0; padding: 0 6px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font: inherit; color: #0f172a; text-align: right; appearance: textfield; -moz-appearance: textfield; }
+#nsa-marks-body .nsa-marks-input::-webkit-inner-spin-button { display: none; }
+#nsa-marks-body .nsa-marks-input::placeholder { color: #64748b; font-weight: 500; opacity: 1; }
+#nsa-marks-body .nsa-marks-input:focus-visible,
+.nsa-marks-range input:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.nsa-marks-steps { margin: 0; padding: 0 0 0 20px; font-size: 12.5px; line-height: 1.5; color: #334155; list-style: decimal; }
+.nsa-marks-steps li { margin: 0 0 6px; }
+.nsa-marks-grades { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.nsa-marks-weights { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 0; font-size: 12.5px; color: #334155; }
+.nsa-marks-weights label { display: flex; align-items: center; gap: 6px; margin: 0; }
+#nsa-marks-body .nsa-marks-weights .nsa-marks-input { width: 48px; }
+/* Timetable: room tag and settings switch */
+.nsa-tt-stat.room { color: #1e40af !important; background: #eff6ff !important; border: 1px solid #bfdbfe !important; }
+.nsa-tt-switch-row { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; min-height: 32px !important; margin: 0 !important; font-size: 13px !important; font-weight: 600 !important; color: #0f172a !important; cursor: pointer !important; }
+.nsa-tt-switch { appearance: none !important; -webkit-appearance: none !important; position: relative !important; flex-shrink: 0 !important; width: 38px !important; height: 22px !important; margin: 0 !important; border: 0 !important; border-radius: 11px !important; background: #94a3b8 !important; cursor: pointer !important; transition: background-color 0.15s ease !important; }
+.nsa-tt-switch::before { content: "" !important; position: absolute !important; top: 3px !important; left: 3px !important; width: 16px !important; height: 16px !important; border-radius: 50% !important; background: #ffffff !important; transition: transform 0.15s ease !important; }
+.nsa-tt-switch:checked { background: #2563eb !important; }
+.nsa-tt-switch:checked::before { transform: translateX(16px) !important; }
+.nsa-tt-switch:focus-visible { outline: 2px solid #2563eb !important; outline-offset: 2px !important; }
+.nsa-tt-switch:disabled { background: #cbd5e1 !important; cursor: default !important; }
+/* Long tags wrap inside their cell instead of crossing its border */
+.nsa-tt-stat.stale { max-width: 100% !important; box-sizing: border-box !important; white-space: normal !important; }
+.nsa-tt-not-started { font-size: 12px !important; font-weight: 600 !important; color: #92400e !important; }

@@ -59,7 +59,7 @@
       return { valid: false, error: 'Root value must be a JSON object with weekday keys.' };
     }
 
-    const metaKeys = ['timetable_title', 'institution', 'department', 'branch', 'academic_term', 'academic_year', 'selected_batch'];
+    const metaKeys = ['timetable_title', 'institution', 'department', 'branch', 'academic_term', 'academic_year', 'selected_batch', 'my_batch', 'status'];
     for (const key of metaKeys) {
       if (key in obj && obj[key] !== null && typeof obj[key] !== 'string') {
         return { valid: false, error: `Metadata field "${key}" must be a string or null.` };
@@ -102,6 +102,11 @@
         }
         if (typeof item.batch === 'string' && item.batch.trim()) {
           detectedBatches.add(item.batch.trim());
+        }
+        for (const key of ['room', 'faculty']) {
+          if (key in item && item[key] !== null && typeof item[key] !== 'string') {
+            return { valid: false, error: `${day}[${i}] "${key}" must be a string (e.g. "W301") or null.` };
+          }
         }
         const startMins = parseTimeToMinutes(item.start);
         const endMins = parseTimeToMinutes(item.end);
@@ -160,7 +165,7 @@ Before extracting any session, inspect the entire timetable thoroughly:
 - Read every column header (time slots) and row header (weekdays Monday to Saturday).
 - Pay close attention to cell spacing, merged cells (e.g., 2-hour practicals spanning two consecutive time columns), empty break/lunch columns (e.g. 1:30 PM - 2:25 PM), and short gaps between periods.
 - CRITICAL MERGED CELL CHECK: Make sure you do NOT make any mistake analyzing merged cells when counting start and end times. Check the left vertical border of the cell for the exact start column's start time, and check the right vertical border of the cell for the exact end column's end time (for example, if a cell spans both "4:30-5:25" and "5:25-6:20", its time MUST be "04:30 PM" to "06:20 PM", NOT "04:30 PM" to "05:25 PM").
-- Distinguish course names/abbreviations from faculty initials and classroom/lab numbers (e.g., W301, E1108A).
+- Tell apart the course abbreviation, faculty initials, room number, and batch inside every cell. See section 4 for how cells are written.
 - NEVER create classes inside empty cells or break/lunch periods, and NEVER omit any clearly visible class.
 
 ## 2. Dynamic Enrolled Courses
@@ -170,7 +175,7 @@ ${enrolledJson}
 
 IMPORTANT:
 - Always use the dynamically provided ENROLLED_COURSES list above.
-- Match timetable abbreviations against "short_name" and output the FULL "course" name in the final JSON (never include faculty initials or room numbers).
+- Match timetable abbreviations against "short_name" and output the FULL "course" name in the final JSON (never put faculty initials or room numbers inside "course"; they have their own fields).
 - Never invent a course or silently guess an unclear abbreviation.
 
 ## 3. Automatic Batch Detection & Frontend Batch Selection
@@ -182,7 +187,18 @@ CRITICAL: NEVER ASK THE USER WHICH PRACTICAL BATCH THEY BELONG TO.
 - Include "available_batches": sorted unique array of all detected batch identifiers (or [] if none).
 - Always initialize "selected_batch": "ALL" (the frontend handles filtering locally).
 
-## 4. 12-Hour AM/PM Time, Type & Accuracy Rules
+## 4. Room and Faculty for Every Session
+
+Students use this to know where to go, so read the room of EVERY lecture and lab.
+- "room": the classroom or lab exactly as printed (e.g., "W302", "W5111", "E1108C", "W409A"). Keep letters and all digits.
+- "faculty": the faculty initials exactly as printed (e.g., "LG", "MNR").
+- A lecture cell is usually the course, then faculty and room: "DAA / LG W302" means course DAA, faculty "LG", room "W302", batch null.
+- A lab cell usually has one line per batch: "PP MNR W409 A3" means course PP, faculty "MNR", room "W409", batch "A3".
+- Sometimes a batch entry is split over two lines: "CS A3" then "MNT W503" means course CS, batch "A3", faculty "MNT", room "W503". Join the two lines before reading the next entry.
+- Batches in the same cell have DIFFERENT rooms and often different faculty. Never copy one batch's room to another.
+- "A1", "A2", "A3" are batches, never rooms. If a room or faculty is not printed, use null. Never guess it.
+
+## 5. 12-Hour AM/PM Time, Type & Accuracy Rules
 
 1. Output ALL "start" and "end" times strictly in 12-hour "hh:mm AM" or "hh:mm PM" format (e.g., "11:40 AM", "12:35 PM", "01:30 PM", "02:25 PM", "06:20 PM").
 2. Preserve exact minutes and interpret morning vs afternoon/evening slots accurately using AM/PM labels or the chronological sequence of the timetable headers.
@@ -190,11 +206,11 @@ CRITICAL: NEVER ASK THE USER WHICH PRACTICAL BATCH THEY BELONG TO.
 4. "type" must be strictly "Lecture" or "Practical".
 5. Preserve all distinct sessions in chronological order; ignore breaks, holidays, and empty periods.
 
-## 5. Clarification Protocol
+## 6. Clarification Protocol
 
 Accuracy is more important than speed. If an essential field is genuinely unclear (unclear abbreviation matching multiple courses, unreadable time, uncertain Lecture vs Practical, or blurry image), ask one concise natural-language clarification question instead of returning guessed JSON. NEVER ask which batch the student belongs to, and use null for missing header metadata instead of asking.
 
-## 6. Exact JSON Output Structure (Easy One-Click Copy)
+## 7. Exact JSON Output Structure (Easy One-Click Copy)
 
 Once verified, return ONLY a single \`\`\`json code block containing this exact JSON structure (so the user gets a one-click Copy button, with NO introductory text, NO explanations, and NO text before or after the code block):
 \`\`\`json
@@ -213,14 +229,18 @@ Once verified, return ONLY a single \`\`\`json code block containing this exact 
       "type": "Practical",
       "batch": "A1",
       "start": "11:40 AM",
-      "end": "01:30 PM"
+      "end": "01:30 PM",
+      "faculty": "RD",
+      "room": "W507"
     },
     {
       "course": "Another Course",
       "type": "Lecture",
       "batch": null,
       "start": "02:25 PM",
-      "end": "03:20 PM"
+      "end": "03:20 PM",
+      "faculty": "LG",
+      "room": "W302"
     }
   ],
   "Tuesday": [],
@@ -380,6 +400,10 @@ Include every course appearing in the timetable inside "course_short_names" as "
     const sorted = [...daySessions].sort((a, b) => (a._startMins || 0) - (b._startMins || 0));
     const resolved = sorted.map(s => {
       const rec = findMatchingRecord(records, s.course, s.type);
+      // Another batch's lab says nothing about this student's attendance.
+      if (lookup.myBatch && s.batch && s.batch !== lookup.myBatch) {
+        return { session: s, rec, status: 'upcoming', matchedSession: null };
+      }
       let status = 'upcoming';
       let matchedSession = null;
 
@@ -454,7 +478,7 @@ Include every course appearing in the timetable inside "course_short_names" as "
 
     // When timetable is imported, count exact unrecorded scheduled Lectures / Labs on active college days
     if (timetableData && typeof timetableData === 'object') {
-      const batch = activeBatch || timetableData.selected_batch || 'ALL';
+      const batch = timetableData.my_batch || activeBatch || timetableData.selected_batch || 'ALL';
       const slotsByWeekday = new Map();
 
       WEEKDAYS.forEach(dayName => {
@@ -598,6 +622,8 @@ Include every course appearing in the timetable inside "course_short_names" as "
       courseShort: displayCourse,
       loadType: s.type === 'Practical' ? 'Practical Lab' : 'Lecture',
       batch: s.batch || null,
+      room: s.room || null,
+      faculty: s.faculty || null,
       dateLabel,
       dayName,
       timeLabel: `${formatTime12h(s.start)} – ${formatTime12h(s.end)}`,
@@ -623,6 +649,7 @@ Include every course appearing in the timetable inside "course_short_names" as "
     const courseDetails = opts.courseDetails || {};
     const target = Number(opts.target) || 85;
     const nameMode = opts.nameMode === 'full' ? 'full' : 'short';
+    const showRoom = opts.showRoom !== false;
     const weekOffset = Number(opts.weekOffset) || 0;
     const calc = opts.calc || (typeof root !== 'undefined' ? root.AttendanceCalculations : null) || (typeof window !== 'undefined' ? window.AttendanceCalculations : null);
 
@@ -631,6 +658,7 @@ Include every course appearing in the timetable inside "course_short_names" as "
     const diffToMon = (dayOfWeek === 0 ? -6 : (1 - dayOfWeek)) + (weekOffset * 7);
     const mondayDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate() + diffToMon);
     const lookup = buildSessionLookup(records, courseDetails, refNow);
+    lookup.myBatch = timetableData.my_batch || null;
 
     // Precompute smart Lecture/Lab pending counts per enrolled course
     const pendingByCourseId = new Map();
@@ -779,8 +807,9 @@ Include every course appearing in the timetable inside "course_short_names" as "
           const isPrac = s.type === 'Practical';
           const labTag = isPrac ? `<span class="nsa-tt-stat lab">Lab</span>` : '';
           const statsTagHtml = renderStatusBadgeHTML(rec, calc, target, pendingStats);
-          const metaHtml = (labTag || statsTagHtml)
-            ? `<div class="nsa-tt-slot-stats">${labTag}${statsTagHtml}</div>`
+          const roomTag = showRoom && s.room ? `<span class="nsa-tt-stat room">${escapeHtml(s.room)}</span>` : '';
+          const metaHtml = (roomTag || labTag || statsTagHtml)
+            ? `<div class="nsa-tt-slot-stats">${roomTag}${labTag}${statsTagHtml}</div>`
             : '';
 
           const displayCourse = resolveDisplayCourseName(s.course, timetableData, rec, nameMode);
@@ -863,6 +892,10 @@ Include every course appearing in the timetable inside "course_short_names" as "
     const prevIcon = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
     const nextIcon = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 
+    // A class timetable can be shared before its classes begin. Attendance in MIS means they have begun.
+    const notStarted = timetableData.status === 'not_started' && !WEEKDAYS.some(day =>
+      (timetableData[day] || []).some(s => findMatchingRecord(opts.records, s.course, s.type)));
+
     const navBarHtml = `
       <div class="nsa-tt-nav-bar">
         <div class="nsa-tt-nav-left">
@@ -878,6 +911,7 @@ Include every course appearing in the timetable inside "course_short_names" as "
             <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot missing"></span>Missing</span>
             <span class="nsa-tt-legend-item"><span class="nsa-tt-legend-dot holiday"></span>Holiday</span>
           </div>
+          ${notStarted ? '<span class="nsa-tt-not-started">Classes not started yet</span>' : ''}
         </div>
       </div>
     `;
@@ -1047,7 +1081,7 @@ Include every course appearing in the timetable inside "course_short_names" as "
     const pendingHtml = data.pendingLabel
       ? `<div class="nsa-pop-pending-warn">${escapeHtml(data.pendingLabel)}</div>`
       : '';
-    const extraMeta = [data.recordedTime, data.topic].filter(Boolean).join(' · ');
+    const extraMeta = [data.room && `Room ${data.room}`, data.faculty, data.recordedTime, data.topic].filter(Boolean).join(' · ');
 
     return `
       <div class="nsa-pop-top nsa-pop-${meta.cls}">
@@ -1236,8 +1270,203 @@ Include every course appearing in the timetable inside "course_short_names" as "
     return await res.json();
   }
 
+  const MIS_TIMETABLE_PATH = '/Reports/StudentTimeTableReport.aspx';
+  const TERM_PATTERN = /\d{4}-\d{2}|odd|even/i;
+
+  /** The portal's "Registration Code" dropdown (e.g. Technology2026-27ODD), in a live or fetched page. */
+  function findTermSelect(doc) {
+    return Array.from(doc.querySelectorAll('select')).find(sel =>
+      Array.from(sel.options || []).some(o => TERM_PATTERN.test(o.text || ''))
+    ) || null;
+  }
+
+  /** Real terms in portal order (newest first), without the "Select" placeholder. */
+  function listTermOptions(select) {
+    return Array.from((select && select.options) || [])
+      .map(o => ({ value: o.value, text: String(o.text || '').trim() }))
+      .filter(o => o.value && o.value !== '0' && TERM_PATTERN.test(o.text));
+  }
+
+  /** Submit a portal report form in the background and return the resulting page. */
+  async function submitPortalReport(doc, url, termValue, buttonLabel) {
+    const form = doc.querySelector('form');
+    const select = findTermSelect(doc);
+    const button = form && Array.from(form.querySelectorAll('input[type="submit"]'))
+      .find(b => String(b.value || '').trim().toLowerCase() === buttonLabel);
+    if (!form || !select || !button) throw new Error('Portal report form not found');
+
+    const body = new FormData(form);
+    body.set(select.name, termValue);
+    body.set(button.name, button.value);
+    const res = await fetch(url, { method: 'POST', body, credentials: 'same-origin' });
+    if (!res.ok) throw new Error(`Portal returned ${res.status}`);
+    return new DOMParser().parseFromString(await res.text(), 'text/html');
+  }
+
+  /** True when the attendance report lists at least one course (each has a "Details" action). */
+  function hasAttendanceRows(doc) {
+    return Array.from(doc.querySelectorAll('td a, td button, td input')).some(el =>
+      String(el.value || el.textContent || '').trim().toLowerCase() === 'details'
+    );
+  }
+
+  /**
+   * Newest term that has attendance. The portal lists the next term before its classes
+   * start, so the first option can be an empty report.
+   */
+  async function findTermWithAttendance(doc, url, maxTerms = 3) {
+    for (const term of listTermOptions(findTermSelect(doc)).slice(0, maxTerms)) {
+      if (hasAttendanceRows(await submitPortalReport(doc, url, term.value, 'generate'))) return term;
+    }
+    return null;
+  }
+
+  /**
+   * Parse the portal's Student TimeTable grid. Cells read "OOP RPD W301 L1":
+   * short name, faculty, room, then L/P with the student's own group number.
+   * Every session is the student's own, so "batch" stays null (shown for any batch filter).
+   */
+  function parseMisTimetable(doc, records, termText) {
+    const grid = Array.from(doc.querySelectorAll('table')).find(t =>
+      t.rows.length > 1 && /monday/i.test(t.rows[0].textContent) && /friday/i.test(t.rows[0].textContent)
+    );
+    if (!grid) return null;
+
+    const fullNames = new Map();
+    (Array.isArray(records) ? records : []).forEach(r => {
+      if (r && r.courseShortName && r.courseName) {
+        fullNames.set(r.courseShortName.trim().toUpperCase(), r.courseName);
+      }
+    });
+
+    const term = String(termText || '');
+    const year = term.match(/\d{4}-\d{2}/);
+    const half = term.match(/odd|even/i);
+    const data = {
+      timetable_title: `My Timetable${half ? ` (${half[0].toUpperCase()} Term${year ? ` ${year[0]}` : ''})` : ''}`,
+      academic_term: half ? half[0].toUpperCase() : null,
+      academic_year: year ? year[0] : null,
+      source: 'mis',
+      source_term: term,
+      available_batches: [],
+      selected_batch: 'ALL',
+      course_short_names: {}
+    };
+    WEEKDAYS.forEach(day => { data[day] = []; });
+
+    const dayByColumn = Array.from(grid.rows[0].cells).map(c =>
+      WEEKDAYS.find(d => d.toLowerCase() === c.textContent.trim().toLowerCase()) || null
+    );
+
+    let count = 0;
+    Array.from(grid.rows).slice(1).forEach(row => {
+      const time = row.cells[0] && row.cells[0].textContent.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
+      if (!time) return;
+      Array.from(row.cells).forEach((cell, col) => {
+        const day = dayByColumn[col];
+        if (!day) return;
+        const inner = Array.from(cell.querySelectorAll('td'));
+        (inner.length ? inner : [cell]).forEach(entry => {
+          const parts = entry.textContent.trim().split(/\s+/);
+          const kind = (parts[parts.length - 1] || '').match(/^([LP])\d*$/i);
+          if (parts.length < 4 || !kind) return;
+          const room = parts[parts.length - 2];
+          const faculty = parts[parts.length - 3];
+          const short = parts.slice(0, -3).join(' ');
+          const course = fullNames.get(short.toUpperCase()) || short;
+          data.course_short_names[course] = short;
+          data[day].push({
+            course,
+            type: kind[1].toUpperCase() === 'P' ? 'Practical' : 'Lecture',
+            batch: null,
+            start: formatTime12h(time[1]),
+            end: formatTime12h(time[2]),
+            faculty,
+            room
+          });
+          count++;
+        });
+      });
+    });
+    if (count === 0) return null;
+    WEEKDAYS.forEach(day => data[day].sort((a, b) => parseTimeToMinutes(a.start) - parseTimeToMinutes(b.start)));
+    return data;
+  }
+
+  /**
+   * Join a full class timetable (every batch) with the student's own MIS timetable (rooms and faculty,
+   * own batch only). `complete` is false when the two disagree on the student's sessions, which means
+   * the class timetable is for another class or out of date.
+   */
+  function mergeClassTimetable(classData, misData) {
+    const sessionKey = (s, day, course) =>
+      [day, parseTimeToMinutes(s.start), parseTimeToMinutes(s.end), s.type, normalizeSubjectKey(course)].join('|');
+    const shortNames = classData.course_short_names || {};
+    const misByKey = new Map();
+    const misCourses = new Set();
+    WEEKDAYS.forEach(day => (misData[day] || []).forEach(s => {
+      misByKey.set(sessionKey(s, day, s.course), s);
+      misCourses.add(normalizeSubjectKey(s.course));
+    }));
+
+    const data = { ...classData };
+    const matched = new Set();
+    const myBatches = new Set();
+    let extraLectures = 0;
+    WEEKDAYS.forEach(day => {
+      data[day] = (classData[day] || []).map(s => {
+        // MIS keeps the short name when it cannot be linked to a course.
+        const names = [s.course, shortNames[s.course]].filter(Boolean);
+        const key = names.map(name => sessionKey(s, day, name)).find(k => misByKey.has(k));
+        if (!key) {
+          if (s.type === 'Lecture' && names.some(name => misCourses.has(normalizeSubjectKey(name)))) extraLectures++;
+          return s;
+        }
+        matched.add(key);
+        if (s.batch) myBatches.add(s.batch);
+        const mis = misByKey.get(key);
+        return { ...s, room: mis.room || s.room || null, faculty: mis.faculty || s.faculty || null };
+      });
+    });
+    data.my_batch = myBatches.size === 1 ? Array.from(myBatches)[0] : null;
+    const complete = matched.size > 0 && matched.size === misByKey.size && extraLectures === 0 && myBatches.size <= 1;
+    return { data, complete };
+  }
+
+  /**
+   * The shared class timetable that fits the student's MIS timetable, with MIS rooms filled in.
+   * Null when no shared timetable fits.
+   */
+  async function findClassTimetable(records, misData) {
+    const matches = matchRemoteTimetables(records, await fetchRemoteIndex());
+    for (const { entry } of matches.slice(0, 4)) {
+      const classData = await fetchRemoteTimetable(entry.file_name);
+      if (!validateTimetableSchema(classData).valid) continue;
+      const { data, complete } = mergeClassTimetable(classData, misData);
+      if (complete) return { ...data, source: 'mis', source_term: misData.source_term };
+    }
+    return null;
+  }
+
+  /** Load the student's own timetable for a term from the portal. Null when none is published. */
+  async function fetchMisTimetable(records, termText) {
+    const res = await fetch(MIS_TIMETABLE_PATH, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(`Portal returned ${res.status}`);
+    const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const term = listTermOptions(findTermSelect(page)).find(t => t.text === String(termText || '').trim());
+    if (!term) return null;
+    return parseMisTimetable(await submitPortalReport(page, MIS_TIMETABLE_PATH, term.value, 'view'), records, term.text);
+  }
+
   return {
     WEEKDAYS,
+    findTermSelect,
+    listTermOptions,
+    findTermWithAttendance,
+    parseMisTimetable,
+    fetchMisTimetable,
+    mergeClassTimetable,
+    findClassTimetable,
     escapeHtml,
     formatSyncAge,
     buildSessionLookup,

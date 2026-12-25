@@ -211,6 +211,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           'utils/calculations.js',
           'utils/storage.js',
           'utils/timetable.js',
+          'utils/marks.js',
           'content/attendance-detector.js',
           'content/attendance-calculator.js',
           'content/page-integration.js'

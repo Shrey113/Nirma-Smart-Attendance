@@ -82,6 +82,8 @@
       this.syncStatus = null;
       this.timetableData = null;
       this.selectedBatch = 'ALL';
+      this.marks = null;
+      this.sgpaPlan = null;
       this.hasAutoSyncedDetails = false;
       this.isDrawerOpen = false;
       this.drawerRenderedOnce = false;
@@ -121,6 +123,8 @@
         if (typeof root.AttendanceStorage.getSelectedBatch === 'function') {
           this.selectedBatch = await root.AttendanceStorage.getSelectedBatch();
         }
+        this.marks = await root.AttendanceStorage.getMarks();
+        this.sgpaPlan = await root.AttendanceStorage.getSgpaPlan();
       }
 
       if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
@@ -169,7 +173,7 @@
 
       this.injectDOMContainers();
       this.bindMessageListeners();
-      this.ensureTopRegistrationCodeSelected();
+      this.autoOpenActiveTerm();
 
       // Delegated click listener for inline Info table buttons (capturing phase to intercept before ASP.NET table handlers)
       document.addEventListener('click', (e) => {
@@ -190,104 +194,260 @@
       }
     }
 
-    ensureTopRegistrationCodeSelected() {
-      let autoGen = false;
-      let autoClick = false;
+    /**
+     * On a fresh report page, open the newest term that has attendance. A term the
+     * student picked themselves is never changed.
+     */
+    async autoOpenActiveTerm() {
+      const utils = root.TimetableUtils;
+      const select = utils && utils.findTermSelect(document);
+      if (!select || (root.attendanceDetector && root.attendanceDetector.records.length > 0)) return;
+
+      const isTerm = opt => Boolean(opt) && utils.listTermOptions(select).some(t => t.value === opt.value);
+      if (isTerm(select.options[select.selectedIndex])) return;
+
+      // Set by the MIS home shortcut; otherwise wait a little so Cancel does not reopen the report at once.
+      const ATTEMPT_KEY = 'nsa_auto_term_at';
       try {
-        autoGen = sessionStorage.getItem('nsa_auto_generate_attendance') === '1';
-        autoClick = sessionStorage.getItem('nsa_auto_click_generate') === '1';
+        const fromShortcut = sessionStorage.getItem('nsa_auto_generate_attendance') === '1';
+        sessionStorage.removeItem('nsa_auto_generate_attendance');
+        const last = Number(sessionStorage.getItem(ATTEMPT_KEY)) || 0;
+        if (!fromShortcut && Date.now() - last < 15000) return;
+        sessionStorage.setItem(ATTEMPT_KEY, String(Date.now()));
       } catch (e) {}
 
-      const clearFlags = () => {
-        try {
-          sessionStorage.removeItem('nsa_auto_generate_attendance');
-          sessionStorage.removeItem('nsa_auto_click_generate');
-        } catch (e) {}
-      };
+      let term = null;
+      try {
+        term = await utils.findTermWithAttendance(document, window.location.href);
+      } catch (err) {
+        console.warn('[NSA] Could not find the active term:', err);
+      }
+      // The student may have picked a term while we were checking.
+      if (!term || isTerm(select.options[select.selectedIndex])) return;
 
-      const syncSelect2Label = (sel, text) => {
-        if (!sel || !text) return;
-        const container = sel.parentElement ? sel.parentElement.querySelector('.select2-selection__rendered') : null;
-        if (container) {
-          container.textContent = text;
-          container.setAttribute('title', text);
-        }
-        if (sel.id) {
-          const byId = document.getElementById(`select2-${sel.id}-container`);
-          if (byId) {
-            byId.textContent = text;
-            byId.setAttribute('title', text);
-          }
-        }
-      };
+      const generate = Array.from(document.querySelectorAll('input[type="submit"], button'))
+        .find(el => (el.value || el.textContent || '').trim().toLowerCase() === 'generate');
+      if (!generate) return;
+      select.value = term.value;
+      const label = select.id && document.getElementById(`select2-${select.id}-container`);
+      if (label) label.textContent = term.text;
+      generate.click();
+    }
 
-      const selectTopOption = () => {
-        const selects = Array.from(document.querySelectorAll('select'));
-        const regSelect = selects.find(sel => {
-          const opts = Array.from(sel.options || []);
-          return opts.some(o => /\d{4}-\d{2}|odd|even/i.test(o.text || o.value || ''));
+    /** Save the student's own MIS timetable, unless they imported one themselves. */
+    async autoLoadMisTimetable(records) {
+      if (this.hasCheckedMisTimetable || !root.AttendanceStorage || !root.TimetableUtils) return;
+      this.hasCheckedMisTimetable = true;
+      try {
+        const saved = await root.AttendanceStorage.getTimetable();
+        if (saved && saved.data) {
+          if (saved.data.source !== 'mis') return;
+          const isFresh = Date.now() - Date.parse(saved.updatedAt) < 24 * 60 * 60 * 1000;
+          if (isFresh && saved.data.source_term === this.getSelectedTermText()) return;
+        }
+        const data = await this.fetchMisTimetable(records);
+        if (!data) return;
+        // Keep the other batches found earlier while MIS still agrees with them.
+        const old = saved && saved.data;
+        const joined = old && old.source_term === data.source_term && old.available_batches.length > 0
+          ? root.TimetableUtils.mergeClassTimetable(old, data)
+          : null;
+        await root.AttendanceStorage.saveTimetable(joined && joined.complete ? joined.data : data);
+      } catch (err) {
+        console.warn('[NSA] Could not load the MIS timetable:', err);
+      }
+    }
+
+    renderMarksPopup(error = '') {
+      const body = document.getElementById('nsa-marks-body');
+      const sync = document.getElementById('nsa-marks-sync');
+      const sub = document.getElementById('nsa-marks-sub');
+      if (!body || !sync || !root.MarksUtils) return;
+      const records = root.attendanceDetector ? root.attendanceDetector.records : [];
+      const loading = Boolean(this.isLoadingMarks);
+      const open = new Set(Array.from(body.querySelectorAll('details[open]')).map(d => d.dataset.code));
+      body.innerHTML = root.MarksUtils.renderBodyHTML(this.marks, records, { loading, plan: this.sgpaPlan });
+      body.querySelectorAll('details').forEach(d => {
+        d.open = open.has(d.dataset.code);
+      });
+      sync.innerHTML = root.MarksUtils.renderSyncHTML(this.marks, { loading, error });
+      if (sub) sub.textContent = (this.marks && this.marks.term) || 'Internal marks, SGPA and CGPA';
+    }
+
+    /** Load marks from MIS when missing, from another term, or older than 6 hours. */
+    async loadMarks({ force = false } = {}) {
+      if (this.isLoadingMarks || !root.MarksUtils || !root.AttendanceStorage) return;
+      const term = this.getSelectedTermText();
+      const hasTerm = /\d/.test(term);
+      const saved = this.marks;
+      const isFresh = saved && 'results' in saved && (!hasTerm || saved.term === term)
+        && Date.now() - Date.parse(saved.updatedAt) < 6 * 60 * 60 * 1000;
+      if (isFresh && !force) return;
+      if (!hasTerm && !saved) {
+        if (force) this.renderMarksPopup('Generate attendance first');
+        return;
+      }
+
+      let error = '';
+      this.isLoadingMarks = true;
+      this.renderMarksPopup();
+      try {
+        this.marks = await root.MarksUtils.fetchMarks(hasTerm ? term : saved.term);
+        await root.AttendanceStorage.saveMarks(this.marks);
+      } catch (err) {
+        console.warn('[NSA] Could not load marks:', err);
+        error = 'Sync failed, try again';
+      } finally {
+        this.isLoadingMarks = false;
+        this.renderMarksPopup(error);
+      }
+    }
+
+    openMarksPopup(triggerEl) {
+      const overlay = document.getElementById('nsa-marks-overlay');
+      const modalEl = document.getElementById('nsa-marks-modal');
+      if (!overlay || !modalEl) return;
+      this.renderMarksPopup();
+      if (!this._marksHistoryPushed) {
+        this._marksHistoryPushed = true;
+        try { window.history.pushState({ nsaMarksOpen: true }, ''); } catch (_) {}
+      }
+      this.marksTriggerEl = triggerEl;
+      this.zoomOpen(overlay, modalEl, triggerEl);
+      document.getElementById('nsa-marks-close').focus({ preventScroll: true });
+      this.loadMarks();
+    }
+
+    closeMarksPopup(fromPopState = false) {
+      const overlay = document.getElementById('nsa-marks-overlay');
+      if (!overlay || !overlay.classList.contains('open')) return;
+      if (!fromPopState && this._marksHistoryPushed) {
+        this._marksHistoryPushed = false;
+        try { window.history.back(); } catch (_) {}
+      }
+      this._marksHistoryPushed = false;
+      this.zoomClose(overlay, document.getElementById('nsa-marks-modal'), this.marksTriggerEl);
+      if (this.marksTriggerEl) this.marksTriggerEl.focus({ preventScroll: true });
+    }
+
+    /** Offset that moves a popup's centre onto the button it opens from. */
+    getZoomOffset(modalEl, anchorEl) {
+      const a = anchorEl && anchorEl.getBoundingClientRect();
+      if (!a || (a.width === 0 && a.height === 0)) return { dx: 0, dy: 0 };
+      const m = modalEl.getBoundingClientRect();
+      return {
+        dx: (a.left + a.width / 2) - (m.left + m.width / 2),
+        dy: (a.top + a.height / 2) - (m.top + m.height / 2)
+      };
+    }
+
+    /** Grow a popup out of its button (timetable and marks). */
+    zoomOpen(overlay, modalEl, anchorEl) {
+      clearTimeout(overlay._nsaCloseTimer);
+      overlay.classList.add('open');
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        overlay.classList.add('nsa-visible');
+        modalEl.style.transform = '';
+        modalEl.style.opacity = '';
+        return;
+      }
+
+      modalEl.style.transition = 'none';
+      modalEl.style.opacity = '0.25';
+      modalEl.style.transform = 'scale(0.05)';
+      overlay.classList.remove('nsa-visible');
+
+      const { dx, dy } = this.getZoomOffset(modalEl, anchorEl);
+      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.05)`;
+      void modalEl.offsetWidth;
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          overlay.classList.add('nsa-visible');
+          modalEl.style.transition = 'transform 0.44s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease-out, max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+          modalEl.style.transform = 'translate(0, 0) scale(1)';
+          modalEl.style.opacity = '1';
         });
-        if (!regSelect || !regSelect.options || regSelect.options.length < 2) return false;
+      });
+    }
 
-        const topOpt = Array.from(regSelect.options).find(o => {
-          const txt = (o.text || '').trim().toLowerCase();
-          return txt && txt !== 'select' && o.value !== '' && o.value !== '0';
-        });
-        if (!topOpt) return false;
+    /** Shrink a popup back into its button. */
+    zoomClose(overlay, modalEl, anchorEl) {
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion || !modalEl) {
+        overlay.classList.remove('nsa-visible', 'open');
+        return;
+      }
+      const { dx, dy } = this.getZoomOffset(modalEl, anchorEl);
+      overlay.classList.remove('nsa-visible');
+      modalEl.style.transition = 'transform 0.36s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease-in 0.18s';
+      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.05)`;
+      modalEl.style.opacity = '0';
 
-        const curOpt = regSelect.options[regSelect.selectedIndex];
-        const curTxt = (curOpt ? curOpt.text : '').trim().toLowerCase();
-        if (!regSelect.value || regSelect.value === '0' || curTxt === 'select') {
-          regSelect.value = topOpt.value;
-          topOpt.selected = true;
-          regSelect.dispatchEvent(new Event('change', { bubbles: true }));
-          syncSelect2Label(regSelect, topOpt.text.trim());
-          return true;
-        }
-        return false;
+      clearTimeout(overlay._nsaCloseTimer);
+      overlay._nsaCloseTimer = setTimeout(() => {
+        overlay.classList.remove('open');
+        modalEl.style.transition = '';
+        modalEl.style.transform = '';
+        modalEl.style.opacity = '';
+      }, 370);
+    }
+
+    getSelectedTermText() {
+      const select = root.TimetableUtils.findTermSelect(document);
+      const opt = select && select.options[select.selectedIndex];
+      return opt ? opt.text.trim() : '';
+    }
+
+    async fetchMisTimetable(records) {
+      const data = await root.TimetableUtils.fetchMisTimetable(records, this.getSelectedTermText());
+      return data && this.validateTimetableSchema(data).valid ? data : null;
+    }
+
+    /** Show a timetable from MIS, then add the other practical batches when a class timetable fits it. */
+    async showMisTimetable(data) {
+      await this.showTimetableView(data);
+      if (data.source !== 'mis' || data.available_batches.length > 0 || this.hasCheckedClassTimetable) return;
+      const records = root.attendanceDetector ? root.attendanceDetector.records : [];
+      if (records.length === 0) return;
+      this.hasCheckedClassTimetable = true;
+      try {
+        const full = await root.TimetableUtils.findClassTimetable(records, data);
+        if (!full) return;
+        await root.AttendanceStorage.saveTimetable(full);
+        const view = document.getElementById('nsa-cal-timetable-view');
+        if (view && view.style.display !== 'none') await this.showTimetableView(full);
+      } catch (err) {
+        this.hasCheckedClassTimetable = false;
+        console.warn('[NSA] Could not load the class timetable:', err);
+      }
+    }
+
+    async importMisTimetable() {
+      const statusEl = document.getElementById('nsa-calendar-status');
+      const btn = document.getElementById('nsa-cal-mis-btn');
+      const say = (text, cls = '') => {
+        if (!statusEl) return;
+        statusEl.className = `nsa-cal-status ${cls}`.trim();
+        statusEl.textContent = text;
       };
-
-      const clickGenerateBtn = () => {
-        const btns = Array.from(document.querySelectorAll('button, input[type="submit"], input[type="button"], a'));
-        const genBtn = btns.find(el => {
-          const val = (el.value || el.textContent || '').trim().toLowerCase();
-          return val === 'generate';
-        });
-        if (genBtn) {
-          clearFlags();
-          genBtn.click();
-          return true;
-        }
-        return false;
-      };
-
-      setTimeout(() => {
-        const changed = selectTopOption();
-
-        const hasRecords = Boolean(root.attendanceDetector && root.attendanceDetector.records && root.attendanceDetector.records.length > 0);
-        if (hasRecords) {
-          clearFlags();
+      if (btn) btn.disabled = true;
+      say('Loading your timetable from MIS...');
+      try {
+        const data = await this.fetchMisTimetable(root.attendanceDetector ? root.attendanceDetector.records : []);
+        if (!data) {
+          say('MIS has no timetable for this term. Generate your attendance report first, or import one below.', 'error');
           return;
         }
-
-        if (!autoGen && !autoClick) return;
-
-        if (autoClick) {
-          clickGenerateBtn();
-          clearFlags();
-          return;
-        }
-
-        try { sessionStorage.removeItem('nsa_auto_generate_attendance'); } catch (e) {}
-        if (changed) {
-          try { sessionStorage.setItem('nsa_auto_click_generate', '1'); } catch (e) {}
-          setTimeout(() => {
-            clickGenerateBtn();
-          }, 500);
-        } else {
-          clickGenerateBtn();
-        }
-      }, 250);
+        await root.AttendanceStorage.saveTimetable(data);
+        say('');
+        this.hasCheckedClassTimetable = false;
+        await this.showMisTimetable(data);
+      } catch (_) {
+        say('Could not load the timetable from MIS. Please try again.', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     injectDOMContainers() {
@@ -377,8 +537,16 @@
           </div>
         </div>
 
-        <!-- Bottom-Right Floating Dock (Round Calendar Button + Smart Attendance Pill) -->
+        <!-- Bottom-Right Floating Dock (Round Marks + Calendar Buttons + Smart Attendance Pill) -->
         <div id="nsa-floating-dock" class="nsa-floating-dock">
+          <button id="nsa-floating-marks-btn" class="nsa-floating-cal-btn" type="button" title="My Marks, SGPA and CGPA" aria-label="My Marks, SGPA and CGPA">
+            <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="800" text-anchor="middle">
+              <rect x="2" y="3" width="28" height="27" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+              <path d="M2 10C2 6.134 5.134 3 9 3H23C26.866 3 30 6.134 30 10V12H2V10Z" fill="#2563eb"/>
+              <text x="16" y="9.8" fill="#ffffff" font-size="6" letter-spacing="0.3">MARKS</text>
+              <text x="16" y="25" fill="#0f172a" font-size="12.5">A+</text>
+            </svg>
+          </button>
           <button id="nsa-floating-cal-btn" class="nsa-floating-cal-btn" type="button" title="Open Weekly Timetable" aria-label="Open Weekly Timetable">
             <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none">
               <rect x="2" y="4" width="28" height="26" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
@@ -487,6 +655,36 @@
           </footer>
         </div>
 
+        <div id="nsa-marks-overlay">
+          <div id="nsa-marks-modal" role="dialog" aria-modal="true" aria-labelledby="nsa-marks-heading">
+            <div class="nsa-cal-header">
+              <div class="nsa-cal-header-left">
+                <button id="nsa-marks-back" type="button" class="nsa-cal-back-btn" aria-label="Back">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                  <span class="nsa-cal-back-label">Back</span>
+                </button>
+                <img src="${chrome.runtime.getURL('assets/icons/icon48.png')}" class="nsa-cal-app-icon" alt="" width="32" height="32">
+                <div>
+                  <h3 id="nsa-marks-heading" class="nsa-cal-title">My Marks</h3>
+                  <div id="nsa-marks-sub" class="nsa-cal-sub"></div>
+                </div>
+              </div>
+              <div class="nsa-cal-header-right">
+                <button id="nsa-marks-close" type="button" class="nsa-cal-icon-btn nsa-cal-close-danger" aria-label="Close" title="Close">
+                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+            </div>
+            <div id="nsa-marks-body" class="nsa-cal-body"></div>
+            <div class="nsa-cal-footer">
+              <div class="nsa-cal-footer-actions">
+                <div id="nsa-marks-sync" class="nsa-cal-sync-widget" role="status"></div>
+                <button id="nsa-marks-done" type="button" class="nsa-cal-submit-btn">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Calendar Timetable Sync Modal (Centered on Desktop/Tablet, Fullscreen with Back on Mobile) -->
         <div id="nsa-calendar-overlay">
           <div id="nsa-calendar-modal" role="dialog" aria-modal="true" aria-labelledby="nsa-cal-title">
@@ -519,6 +717,13 @@
                       <div class="nsa-tt-config-group">
                         <div class="nsa-batch-label">Course Name</div>
                         <div class="nsa-batch-pills" id="nsa-name-mode-pills"></div>
+                      </div>
+                      <div class="nsa-tt-config-group">
+                        <div class="nsa-batch-label">Customize</div>
+                        <label class="nsa-tt-switch-row">
+                          <span id="nsa-tt-room-label">Show place of lecture or lab</span>
+                          <input id="nsa-tt-room-switch" class="nsa-tt-switch" type="checkbox" role="switch">
+                        </label>
                       </div>
                     </div>
                   </div>
@@ -582,7 +787,7 @@
                     <label for="nsa-calendar-json-input" class="nsa-cal-step-title">Paste the generated JSON text below &amp; submit</label>
                   </div>
                   <div class="nsa-cal-textarea-wrap">
-                    <textarea id="nsa-calendar-json-input" class="nsa-cal-textarea" placeholder='Paste JSON generated by ChatGPT here...&#10;{&#10;  "timetable_title": "Classwise Time Table",&#10;  "available_batches": ["A1", "A2", "A3"],&#10;  "selected_batch": "ALL",&#10;  "Monday": [&#10;    { "course": "Object Oriented Programming", "type": "Lecture", "batch": null, "start": "09:00 AM", "end": "10:00 AM" }&#10;  ]&#10;}'></textarea>
+                    <textarea id="nsa-calendar-json-input" class="nsa-cal-textarea" placeholder='Paste JSON generated by ChatGPT here...&#10;{&#10;  "timetable_title": "Classwise Time Table",&#10;  "available_batches": ["A1", "A2", "A3"],&#10;  "selected_batch": "ALL",&#10;  "Monday": [&#10;    { "course": "Object Oriented Programming", "type": "Lecture", "batch": null, "start": "09:00 AM", "end": "10:00 AM", "faculty": "LG", "room": "W302" }&#10;  ]&#10;}'></textarea>
                     <div id="nsa-calendar-status" class="nsa-cal-status" role="status" aria-live="polite"></div>
                   </div>
                 </div>
@@ -595,7 +800,10 @@
             </div>
 
             <div class="nsa-cal-footer" id="nsa-cal-footer-import">
-              <button id="nsa-cal-check-repo-btn" type="button" style="background:none !important; border:none !important; padding:4px 0 !important; color:#2563eb !important; font-size:12.5px !important; font-weight:600 !important; cursor:pointer !important; text-decoration:underline !important; text-underline-offset:3px !important;">Find Online on GitHub</button>
+              <div>
+                <button id="nsa-cal-mis-btn" type="button" style="background:none !important; border:none !important; padding:4px 14px 4px 0 !important; color:#2563eb !important; font-size:12.5px !important; font-weight:600 !important; cursor:pointer !important; text-decoration:underline !important; text-underline-offset:3px !important;">Get from MIS</button>
+                <button id="nsa-cal-check-repo-btn" type="button" style="background:none !important; border:none !important; padding:4px 0 !important; color:#2563eb !important; font-size:12.5px !important; font-weight:600 !important; cursor:pointer !important; text-decoration:underline !important; text-underline-offset:3px !important;">Find Online on GitHub</button>
+              </div>
               <div class="nsa-cal-footer-actions">
                 <button id="nsa-calendar-cancel" type="button" class="nsa-cal-cancel-btn">Cancel</button>
                 <button id="nsa-calendar-submit-btn" type="button" class="nsa-cal-submit-btn">Submit Timetable</button>
@@ -775,6 +983,32 @@
         });
       }
 
+      // Marks popup
+      const marksOverlay = document.getElementById('nsa-marks-overlay');
+      const marksBtn = document.getElementById('nsa-floating-marks-btn');
+      if (marksOverlay && marksBtn) {
+        marksBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this.closeFloatingPopup();
+          this.openMarksPopup(marksBtn);
+        });
+        marksOverlay.addEventListener('click', (e) => {
+          if (e.target.closest('[data-marks-sync]')) this.loadMarks({ force: true });
+          else if (e.target === marksOverlay || e.target.closest('#nsa-marks-close, #nsa-marks-back, #nsa-marks-done')) this.closeMarksPopup();
+        });
+        // SGPA estimate: recalculate while typing, save once the value is settled.
+        marksOverlay.addEventListener('input', (e) => {
+          const { plan: field, key } = e.target.dataset;
+          if (!field) return;
+          this.sgpaPlan = root.MarksUtils.editPlan(this.sgpaPlan, { field, key, value: e.target.value });
+          root.MarksUtils.updateEstimate(document.getElementById('nsa-marks-body'), this.marks, this.sgpaPlan);
+        });
+        marksOverlay.addEventListener('change', (e) => {
+          if (e.target.dataset.plan) root.AttendanceStorage.saveSgpaPlan(this.sgpaPlan);
+        });
+      }
+
       // Calendar Modal Listeners
       const calOverlay = document.getElementById('nsa-calendar-overlay');
       const calClose = document.getElementById('nsa-calendar-close');
@@ -802,6 +1036,10 @@
       }
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          if (marksOverlay && marksOverlay.classList.contains('open')) {
+            this.closeMarksPopup();
+            return;
+          }
           if (this.isDrawerOpen) {
             this.closeDrawer();
             return;
@@ -815,6 +1053,8 @@
       if (calBack) calBack.addEventListener('click', () => this.closeCalendarModal());
       if (calCancel) calCancel.addEventListener('click', () => this.closeCalendarModal());
       const checkRepoBtn = document.getElementById('nsa-cal-check-repo-btn');
+      const misBtn = document.getElementById('nsa-cal-mis-btn');
+      if (misBtn) misBtn.addEventListener('click', () => this.importMisTimetable());
       if (checkRepoBtn) {
         checkRepoBtn.addEventListener('click', () => this.tryAutoFetchRemoteTimetable({ manual: true }));
       }
@@ -1233,6 +1473,7 @@
 
       let selectedBatch = 'ALL';
       let nameMode = 'short';
+      let showRoom = true;
       let serverNow = new Date();
       if (root.AttendanceStorage) {
         if (typeof root.AttendanceStorage.getSelectedBatch === 'function') {
@@ -1241,6 +1482,7 @@
         if (typeof root.AttendanceStorage.getTimetableNameMode === 'function') {
           nameMode = await root.AttendanceStorage.getTimetableNameMode();
         }
+        showRoom = await root.AttendanceStorage.getTimetableShowRoom();
         if (typeof root.AttendanceStorage.getServerNow === 'function') {
           serverNow = await root.AttendanceStorage.getServerNow();
         }
@@ -1270,6 +1512,7 @@
               courseDetails: this.courseDetails || {},
               target,
               nameMode: activeNameMode,
+              showRoom,
               weekOffset: currentWeekOffset,
               calc: root.AttendanceCalculations
             })
@@ -1369,6 +1612,21 @@
         requestAnimationFrame(() => syncSegThumb(namePillsEl));
       }
 
+      const roomSwitch = document.getElementById('nsa-tt-room-switch');
+      if (roomSwitch) {
+        const hasRooms = root.TimetableUtils.WEEKDAYS.some(day => (timetableData[day] || []).some(s => s.room));
+        roomSwitch.checked = hasRooms && showRoom;
+        roomSwitch.disabled = !hasRooms;
+        document.getElementById('nsa-tt-room-label').textContent = hasRooms
+          ? 'Show place of lecture or lab'
+          : 'No places in this timetable. Import it again to add them.';
+        roomSwitch.onchange = async () => {
+          showRoom = roomSwitch.checked;
+          renderGridOnly(currentBatch, currentNameMode, false);
+          await root.AttendanceStorage.saveTimetableShowRoom(showRoom);
+        };
+      }
+
       renderGridOnly(currentBatch, currentNameMode);
     }
 
@@ -1435,9 +1693,12 @@
         }
 
         const applyEntry = async (entry) => {
-          const data = await root.TimetableUtils.fetchRemoteTimetable(entry.file_name);
+          let data = await root.TimetableUtils.fetchRemoteTimetable(entry.file_name);
           const check = this.validateTimetableSchema(data);
           if (!check.valid) return false;
+          // Shared timetables may have no rooms; MIS knows the student's own ones.
+          const mis = manual ? await this.fetchMisTimetable(records).catch(() => null) : null;
+          if (mis) data = root.TimetableUtils.mergeClassTimetable(data, mis).data;
           if (root.AttendanceStorage && typeof root.AttendanceStorage.saveTimetable === 'function') {
             await root.AttendanceStorage.saveTimetable(data);
           }
@@ -1486,7 +1747,6 @@
     }
 
     async openCalendarModal(triggerEl = null) {
-      clearTimeout(this._calCloseTimer);
       const overlay = document.getElementById('nsa-calendar-overlay');
       const modalEl = document.getElementById('nsa-calendar-modal');
       const preview = document.getElementById('nsa-cal-prompt-preview');
@@ -1512,53 +1772,23 @@
 
       if (saved && saved.data) {
         if (input) input.value = JSON.stringify(saved.data, null, 2);
-        await this.showTimetableView(saved.data);
+        this.showMisTimetable(saved.data);
       } else {
-        this.showFindingOnlineView('Finding timetable online...');
-        this.tryAutoFetchRemoteTimetable({ manual: false });
+        this.showFindingOnlineView('Finding your timetable...');
+        this.fetchMisTimetable(root.attendanceDetector ? root.attendanceDetector.records : [])
+          .catch(() => null)
+          .then(async data => {
+            if (!data) return this.tryAutoFetchRemoteTimetable({ manual: false });
+            await root.AttendanceStorage.saveTimetable(data);
+            return this.showMisTimetable(data);
+          });
       }
 
-      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      overlay.classList.add('open');
       if (!this._calHistoryPushed && window.history && typeof window.history.pushState === 'function') {
         this._calHistoryPushed = true;
         try { window.history.pushState({ nsaCalendarOpen: true }, ''); } catch (_) {}
       }
-
-      if (reducedMotion) {
-        overlay.classList.add('nsa-visible');
-        modalEl.style.transform = '';
-        modalEl.style.opacity = '';
-        return;
-      }
-
-      modalEl.style.transition = 'none';
-      modalEl.style.opacity = '0.25';
-      modalEl.style.transform = 'scale(0.05)';
-      overlay.classList.remove('nsa-visible');
-
-      const modalRect = modalEl.getBoundingClientRect();
-      let dx = 0;
-      let dy = 0;
-      if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
-        const tRect = anchorEl.getBoundingClientRect();
-        if (tRect.width > 0 || tRect.height > 0) {
-          dx = (tRect.left + tRect.width / 2) - (modalRect.left + modalRect.width / 2);
-          dy = (tRect.top + tRect.height / 2) - (modalRect.top + modalRect.height / 2);
-        }
-      }
-
-      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.05)`;
-      void modalEl.offsetWidth;
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          overlay.classList.add('nsa-visible');
-          modalEl.style.transition = 'transform 0.44s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease-out, max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
-          modalEl.style.transform = 'translate(0, 0) scale(1)';
-          modalEl.style.opacity = '1';
-        });
-      });
+      this.zoomOpen(overlay, modalEl, anchorEl);
     }
 
     closeCalendarModal(fromPopState = false) {
@@ -1575,36 +1805,7 @@
         this._calHistoryPushed = false;
       }
 
-      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reducedMotion || !modalEl) {
-        overlay.classList.remove('nsa-visible', 'open');
-        return;
-      }
-
-      let dx = 0;
-      let dy = 0;
-      const anchorEl = this.lastCalendarTriggerEl;
-      if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
-        const modalRect = modalEl.getBoundingClientRect();
-        const tRect = anchorEl.getBoundingClientRect();
-        if (tRect.width > 0 || tRect.height > 0) {
-          dx = (tRect.left + tRect.width / 2) - (modalRect.left + modalRect.width / 2);
-          dy = (tRect.top + tRect.height / 2) - (modalRect.top + modalRect.height / 2);
-        }
-      }
-
-      overlay.classList.remove('nsa-visible');
-      modalEl.style.transition = 'transform 0.36s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease-in 0.18s';
-      modalEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.05)`;
-      modalEl.style.opacity = '0';
-
-      clearTimeout(this._calCloseTimer);
-      this._calCloseTimer = setTimeout(() => {
-        overlay.classList.remove('open');
-        modalEl.style.transition = '';
-        modalEl.style.transform = '';
-        modalEl.style.opacity = '';
-      }, 370);
+      this.zoomClose(overlay, modalEl, this.lastCalendarTriggerEl);
     }
 
     openFloatingPopup() {
@@ -1813,6 +2014,7 @@
     }
 
     handleDataUpdated(records) {
+      if (records && records.length > 0) this.autoLoadMisTimetable(records);
       this.injectInlineTableButtons(records);
       this.updateSubjectDropdown(records);
       if (this.isFloatingPopupOpen) {
@@ -2146,6 +2348,10 @@
       if (!this._popStateBound) {
         this._popStateBound = true;
         window.addEventListener('popstate', () => {
+          if (this._marksHistoryPushed) {
+            this.closeMarksPopup(true);
+            return;
+          }
           const calOverlay = document.getElementById('nsa-calendar-overlay');
           if (calOverlay && calOverlay.classList.contains('open')) {
             this._calHistoryPushed = false;
