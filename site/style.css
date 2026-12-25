@@ -1,0 +1,63 @@
+/* The page has one colour, and it is your attendance: blue is safe, orange is the edge, red is below target.
+   script.js sets data-mood on <html>, theme.js sets data-theme. Light mode uses pale tints of the colour, dark mode deep ones.
+   --room is the stage, --deep a card on it, --on the text on it, --mark the colour itself. */
+:root {
+    --room: #101c3a; --deep: #1a294e; --on: #f3f5fa; --tint: #ffffff1f; --tint-hi: #ffffff33; --mark: #8ab4ff;
+    --ink: #eef0f5; --soft: #a9afbd; --paper: #12141a; --card: #1c1f28; --line: #eef0f51f; --duck: #ffd22e; --black: #14171f;
+    --sans: "Schibsted Grotesk", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace; --ease: cubic-bezier(.2, .8, .2, 1);
+}
+[data-mood=edge] { --room: #321a08; --deep: #46270f; --mark: #ffad75; }
+[data-mood=low] { --room: #371015; --deep: #4c1a20; --mark: #ff9d9d; }
+[data-theme=light] { --room: #d9e4fc; --deep: #f3f7ff; --on: #14171f; --tint: #14171f14; --tint-hi: #14171f24; --mark: #1c4fd6; --ink: #14171f; --soft: #525866; --paper: #f7f6f2; --card: #fff; --line: #14171f1a; }
+[data-theme=light][data-mood=edge] { --room: #fbe0c8; --deep: #fff5ec; --mark: #a34406; }
+[data-theme=light][data-mood=low] { --room: #f9d8d8; --deep: #fff2f2; --mark: #b0232a; }
+*, ::before, ::after { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { font: 400 17px/26px var(--sans); color: var(--on); background: var(--room); transition: background-color .7s; }
+img { display: block; } a { color: inherit; } button, input { font: inherit; color: inherit; } button { cursor: pointer; border: 0; background: none; }
+h1, h2 { font-weight: 600; letter-spacing: -.025em; text-wrap: balance; } h1 { font-size: 76px; line-height: 76px; } h2 { font-size: 44px; line-height: 48px; } h3 { font-size: 18px; line-height: 24px; font-weight: 600; }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; border-radius: 8px; }
+.skip { position: fixed; z-index: 9; top: -80px; left: 16px; padding: 12px 16px; border-radius: 10px; background: #fff; color: var(--black); } .skip:focus { top: 16px; }
+.code { font: 400 14px/20px var(--mono); }
+
+.bar { position: fixed; z-index: 6; inset: 0 0 auto; display: flex; align-items: center; gap: 24px; height: 72px; padding: 0 40px; transition: background-color .3s, color .3s; }
+.bar.solid { background: var(--paper); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; font-weight: 600; text-decoration: none; } .bar nav { display: flex; gap: 8px; } .bar nav a { padding: 8px 12px; border-radius: 10px; text-decoration: none; } .bar nav a:hover { background: var(--tint); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 14px; background: var(--duck); color: var(--black); font-weight: 600; text-decoration: none; transition: background-color .15s, transform .15s; } .btn:hover { background: #ffdc58; } .btn:active { transform: scale(.98); } .btn.small { flex: none; min-height: 40px; padding: 0 16px; border-radius: 12px; }
+.btn.quiet { background: var(--tint); color: var(--on); } .btn.quiet:hover { background: var(--tint-hi); }
+
+.tour { position: relative; } .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; } #room, #room canvas { position: absolute; inset: 0; } #room canvas { touch-action: pan-y; display: block; }
+#says { position: absolute; left: 0; top: 0; max-width: 220px; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: #fff; color: var(--black); font-size: 15px; line-height: 20px; font-weight: 500; pointer-events: none; opacity: 0; transition: opacity .25s; } #says.on { opacity: 1; }
+.steps { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; } .step { min-height: 130vh; display: flex; align-items: center; padding: 96px 40px; } .step.hero { min-height: 100vh; min-height: 100svh; }
+.panel { display: grid; gap: 16px; width: 39%; max-width: 560px; pointer-events: auto; } .panel p { text-wrap: pretty; } .hero .lead { font-size: 21px; line-height: 30px; max-width: 460px; } .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; } .hint { font-size: 15px; line-height: 22px; } .note { font-weight: 500; }
+
+.card { padding: 28px; border-radius: 24px; background: var(--deep); transition: background-color .7s; } .card h2 { font-size: 32px; line-height: 36px; }
+.counts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .count > span, .goal legend { font-size: 15px; line-height: 20px; padding: 0; } .count > div { display: flex; margin-top: 8px; border-radius: 12px; background: var(--tint); } .count button { flex: none; width: 44px; height: 48px; font-size: 22px; border-radius: 12px; } .count button:hover { background: var(--tint); } .count input { width: 100%; min-width: 0; padding: 0; border: 0; background: none; text-align: center; font: 500 20px/48px var(--mono); }
+.goal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0; border: 0; min-width: 0; } .goal legend { margin-bottom: 8px; } .goal label { position: relative; } .goal input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; } .goal span { display: block; border-radius: 12px; background: var(--tint); text-align: center; line-height: 44px; font-weight: 500; font-variant-numeric: tabular-nums; } .goal :checked + span { background: var(--on); color: var(--room); } .goal :focus-visible + span { outline: 3px solid var(--mark); outline-offset: 2px; }
+.answer { display: flex; align-items: center; gap: 16px; min-height: 72px; } #num { color: var(--mark); font-size: 72px; line-height: 72px; font-weight: 600; letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .card .actions { margin: 0; display: grid; grid-template-columns: 1fr 1fr; } .card .btn { padding: 0 8px; } #formula { white-space: pre-wrap; }
+
+.paper { position: relative; z-index: 2; background: var(--paper); color: var(--ink); border-radius: 40px 40px 0 0; padding-bottom: 96px; transition: background-color .3s; } .wide { max-width: 1240px; margin: 0 auto; padding: 112px 40px 0; scroll-margin-top: -24px; } .wide h2 { max-width: 760px; } .intro { margin-top: 12px; color: var(--soft); }
+.groups { display: grid; grid-template-columns: 1fr 1fr; gap: 56px 72px; margin-top: 56px; } .groups h3 { padding-bottom: 12px; border-bottom: 1px solid var(--line); } dl > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); } dt { font-weight: 500; } dd.code { color: var(--mark); transition: color .7s; } dd:not(.code) { grid-column: 1 / -1; color: var(--soft); max-width: 460px; font-size: 16px; line-height: 24px; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 48px; } .way { padding: 32px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 1px var(--line); } .way h3 { font-size: 24px; line-height: 32px; } .way p { margin: 8px 0 24px; color: var(--soft); } .more { color: var(--soft); grid-column: 1 / -1; } .more a { color: var(--ink); text-underline-offset: 4px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin: 48px 0 32px; } .facts p { color: var(--soft); } .facts strong { display: block; margin-bottom: 8px; font-weight: 600; font-size: 18px; color: var(--ink); }
+footer { padding: 56px 40px; max-width: 1240px; margin: 0 auto; } footer p { max-width: 640px; } footer .small { margin-top: 12px; font-size: 15px; line-height: 22px; } footer a { text-underline-offset: 4px; }
+.flat #room canvas { position: absolute; inset: auto; right: 5%; top: 24%; width: 46%; height: auto; border-radius: 16px; } .flat #says { display: none; }
+
+@media (max-width: 1180px) { h1 { font-size: 60px; line-height: 60px; } h2 { font-size: 36px; line-height: 40px; } .hero .lead { font-size: 19px; line-height: 28px; } }
+/* Upright screens: the desk on top, the words in a card below, and the desk stays while reading on */
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+    html { --mini: max(230px, 34svh); scroll-padding-top: calc(var(--mini) + 8px); }
+    .bar { height: 60px; padding: 0 16px; gap: 12px; } .bar nav { display: none; } .brand span { font-size: 16px; } .brand img { width: 32px; height: 32px; } .brand { min-width: 0; line-height: 20px; } .bar.solid { background: none; color: var(--on); box-shadow: none; }
+    h1 { font-size: 44px; line-height: 46px; } h2, .card h2 { font-size: 28px; line-height: 32px; } body { font-size: 16px; line-height: 24px; }
+    .stage { position: fixed; z-index: 3; inset: 0 0 auto; height: 100svh; } .stage.mini { height: var(--mini); background: var(--room); border-radius: 0 0 24px 24px; box-shadow: 0 12px 32px #0003; transition: background-color .7s; z-index: 5; } #says { max-width: 180px; padding: 8px 12px; border-radius: 14px 14px 4px 14px; font-size: 14px; line-height: 18px; } #room { bottom: auto; height: 100svh; } .stage.mini #says { display: none; }
+    .steps { z-index: 4; margin: 0; } .step { min-height: 100svh; padding: 0 12px 12px; align-items: flex-end; scroll-margin-top: calc(-1 * var(--mini) - 8px); } .step:not(.hero) { min-height: 118svh; }
+    .panel { width: 100%; max-width: 560px; margin: 0 auto; gap: 12px; } .step:not(.hero) .panel { padding: 20px; border-radius: 24px; background: var(--deep); transition: background-color .7s; } .hero .panel { padding: 0 8px 12px; } .hero .lead { font-size: 17px; line-height: 25px; } .actions { margin-top: 4px; } .hero .actions .btn { flex: 1; padding: 0 12px; white-space: nowrap; } .hint { font-size: 14px; line-height: 20px; }
+    .answer { min-height: 56px; gap: 12px; line-height: 21px; } #num { font-size: 56px; line-height: 56px; } .count button { width: 40px; height: 44px; } .count input { line-height: 44px; } .code { font-size: 13px; }
+    .paper { border-radius: 24px 24px 0 0; padding-bottom: 64px; } .wide { padding: 56px 20px 0; } .groups { grid-template-columns: 1fr; gap: 32px; margin-top: 32px; } .groups h3 { border: 0; padding: 0 0 4px; } dl > div { margin: 0 -12px; padding: 12px; border: 0; border-radius: 16px; transition: background-color .3s; } dl > .lit { background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+    .ways, .facts { grid-template-columns: 1fr; gap: 12px; margin-top: 28px; } .way { padding: 20px; } .way p { margin-bottom: 16px; } .way .btn { width: 100%; } .facts { gap: 24px; margin-bottom: 24px; } footer { padding: 40px 20px; }
+    .flat #room canvas { left: 5%; top: 80px; width: 90%; }
+}
+@media (max-width: 760px) and (max-height: 700px) { h1 { font-size: 36px; line-height: 38px; } .card h2, #formula { display: none; } }
+/* Phones on their side */
+@media (orientation: landscape) and (max-height: 500px) { .bar { height: 56px; padding: 0 24px; } .step, .step:not(.hero) { padding: 64px 24px 16px; } h1 { font-size: 34px; line-height: 36px; } h2, .card h2 { font-size: 24px; line-height: 28px; } .panel { gap: 10px; } .hero .lead, .panel p { font-size: 15px; line-height: 21px; } .btn { min-height: 44px; padding: 0 14px; border-radius: 12px; } .card { padding: 14px; } .card h2, #formula, .goal legend, .hero .hint { display: none; } #num { font-size: 40px; line-height: 40px; } .answer { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, ::before, ::after { transition: none !important; } }
