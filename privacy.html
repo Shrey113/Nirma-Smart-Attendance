@@ -6,6 +6,8 @@
   <title>Privacy Policy - Nirma Smart Attendance</title>
   <link rel="canonical" href="https://shrey113.github.io/Nirma-Smart-Attendance/privacy.html">
   <link rel="icon" type="image/png" href="assets/icons/icon32.png">
+  <script src="site/theme.js"></script>
+  <link rel="stylesheet" href="site/theme.css">
   <style>
     :root {
       --primary: #2563eb;
@@ -26,6 +28,19 @@
       --gray-800: #1e293b;
       --gray-900: #0f172a;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --white: #ffffff;
+      --safe-line: #a7f3d0; --safe-text: #065f46;
+      --warning-line: #fde68a; --warning-text: #92400e;
+      --info-line: #bfdbfe; --info-text: #1e40af;
+    }
+
+    :root[data-theme=dark] {
+      --primary: #8ab4ff; --primary-hover: #a9c8ff; --primary-light: #1b2745;
+      --safe: #5fd3a3; --safe-bg: #12291f; --safe-line: #22513d; --safe-text: #a5e8cb;
+      --warning: #f0b35c; --warning-bg: #2e2210; --warning-line: #5a431c; --warning-text: #f6d596;
+      --danger: #ff9d9d; --info-line: #2f4270; --info-text: #bcd2ff;
+      --white: #1c1f28; --gray-50: #12141a; --gray-100: #262a35; --gray-200: #303542; --gray-300: #444a5a;
+      --gray-400: #959cac; --gray-500: #a9afbd; --gray-700: #ced2db; --gray-800: #e3e6ec; --gray-900: #f3f5fa;
     }
 
     * {
@@ -44,7 +59,7 @@
 
     /* Top Navigation Bar */
     .nav-bar {
-      background: #ffffff;
+      background: var(--white);
       border-bottom: 1px solid var(--gray-200);
       position: sticky;
       top: 0;
@@ -82,7 +97,10 @@
       letter-spacing: -0.2px;
     }
 
+    .nav-end { display: flex; align-items: center; gap: 8px; }
+
     .nav-badge {
+      white-space: nowrap;
       background: var(--primary-light);
       color: var(--primary);
       font-size: 11px;
@@ -94,7 +112,7 @@
 
     /* Hero Banner */
     .hero-section {
-      background: linear-gradient(180deg, #ffffff 0%, var(--gray-50) 100%);
+      background: linear-gradient(180deg, var(--white) 0%, var(--gray-50) 100%);
       border-bottom: 1px solid var(--gray-200);
       padding: 48px 20px 40px;
       text-align: center;
@@ -159,7 +177,7 @@
       position: sticky;
       top: 80px;
       height: fit-content;
-      background: #ffffff;
+      background: var(--white);
       border: 1px solid var(--gray-200);
       border-radius: 12px;
       padding: 18px 14px;
@@ -206,7 +224,7 @@
     }
 
     .card {
-      background: #ffffff;
+      background: var(--white);
       border: 1px solid var(--gray-200);
       border-radius: 14px;
       padding: 28px 32px;
@@ -274,20 +292,20 @@
 
     .callout-safe {
       background: var(--safe-bg);
-      border: 1px solid #a7f3d0;
-      color: #065f46;
+      border: 1px solid var(--safe-line);
+      color: var(--safe-text);
     }
 
     .callout-warning {
       background: var(--warning-bg);
-      border: 1px solid #fde68a;
-      color: #92400e;
+      border: 1px solid var(--warning-line);
+      color: var(--warning-text);
     }
 
     .callout-info {
       background: var(--primary-light);
-      border: 1px solid #bfdbfe;
-      color: #1e40af;
+      border: 1px solid var(--info-line);
+      color: var(--info-text);
     }
 
     .callout strong {
@@ -328,7 +346,7 @@
 
     /* Footer */
     .site-footer {
-      background: #ffffff;
+      background: var(--white);
       border-top: 1px solid var(--gray-200);
       padding: 32px 20px;
       text-align: center;
@@ -425,6 +443,13 @@
         font-size: 14.5px;
       }
     }
+  
+    /* Long words and tables stay inside the card on phones */
+    .content-area, .card { min-width: 0; }
+    @media (max-width: 640px) {
+      code { overflow-wrap: anywhere; }
+      .policy-table { display: block; overflow-x: auto; }
+    }
   </style>
 </head>
 <body>
@@ -436,7 +461,7 @@
         <img src="assets/icons/icon48.png" alt="Logo" class="nav-logo">
         <span class="nav-title">Nirma Smart Attendance</span>
       </a>
-      <span class="nav-badge">Privacy Policy</span>
+      <span class="nav-end"><span class="nav-badge">Privacy Policy</span><button class="theme-switch" type="button" aria-label="Light or dark mode"></button></span>
     </div>
   </nav>
 
@@ -449,9 +474,9 @@
       </span>
       <h1 class="hero-title">Privacy Policy</h1>
       <p class="hero-subtitle">
-        Your attendance data stays strictly on your computer. Nirma Smart Attendance operates 100% locally in your browser with zero remote servers, zero trackers, and zero external telemetry.
+        Your attendance is calculated and saved on your own device. The extension connects only to the Nirma University portal and, to look up a timetable, to GitHub. There is no developer server and no tracking.
       </p>
-      <span class="last-updated">Last Updated: November 26, 2026</span>
+      <span class="last-updated">Last Updated: December 25, 2026</span>
     </div>
   </header>
 
@@ -495,8 +520,8 @@
           We believe in strict, uncompromising privacy. This Privacy Policy details how the extension accesses, processes, and stores information when you use it with the Nirma University Management Information System (MIS) portal.
         </p>
         <div class="callout callout-safe">
-          <strong>Key Guarantee: Zero External Telemetry</strong>
-          All attendance parsing, safe leave mathematical calculations, and scenario simulations happen entirely within your local browser runtime. No data is ever sent to any external server or third party.
+          <strong>In short: your attendance is never sent to the developer</strong>
+          All attendance parsing, safe leave mathematical calculations, and scenario simulations happen in your browser. The extension makes a few network requests, all of them listed in section 3. None of them sends your attendance to the developer or to a third party.
         </div>
       </section>
 
@@ -509,15 +534,16 @@
           <h2 class="card-title">2. Information Accessed and Processed</h2>
         </div>
         <p>
-          When you log in to the Nirma University MIS portal and open your Student Attendance Report (<code>https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx</code>), the extension reads only the rendered attendance table DOM elements on that page:
+          When you log in to the Nirma University MIS portal and open your Student Attendance Report (<code>https://mis.nirmauni.ac.in/Reports/StudentAttendanceReport.aspx</code>), the extension reads the attendance table on that page, and the Details page of each course:
         </p>
         <ul>
           <li><strong>Course Details:</strong> Course Code, Course Title, and Load Type (Lecture vs. Practical / Lab).</li>
           <li><strong>Session Counts:</strong> Number of present sessions, absent sessions, and total sessions conducted to date.</li>
           <li><strong>Attendance Percentages:</strong> The official percentage reported by the university portal.</li>
+          <li><strong>Session Details:</strong> Date, time slot, topic, and present or absent for each session, used for the calendar.</li>
         </ul>
         <p>
-          <strong>Information We Do NOT Access:</strong> The extension does <em>not</em> read, intercept, or log passwords, authentication tokens, financial records, grade histories, or personal identifiable information (PII) beyond what is displayed in the active attendance report table.
+          <strong>Information We Do NOT Access:</strong> The extension does <em>not</em> read, intercept, or log passwords, authentication tokens, financial records, grade histories, or personal identifiable information (PII) beyond the attendance information listed above. The optional password storage of the separate Android app is described in section 4.
         </p>
       </section>
 
@@ -534,9 +560,14 @@
         </p>
         <ul>
           <li><strong>Zero Remote Servers:</strong> The developer does not operate any backend server, database, or API endpoint for this extension.</li>
-          <li><strong>No Outgoing Network Calls:</strong> The extension makes no <code>fetch()</code>, <code>XMLHttpRequest</code>, or WebSocket connections to any external domain.</li>
+          <li><strong>Requests to the Nirma portal (<code>mis.nirmauni.ac.in</code>):</strong> While your attendance report is open, the extension loads the Details page of each course, automatically or when you press Refresh or Sync. It submits the portal's own page form to the portal, and your browser includes your login session, exactly as when you open Details yourself. It also asks the portal for its current date and time.</li>
+          <li><strong>Requests to GitHub (<code>raw.githubusercontent.com</code>):</strong> When you open the calendar without a saved timetable, or press "Find Online on GitHub", the extension downloads the public timetable list and, if one fits, that timetable file. Your subjects are compared on your device and are not sent. As with any download, GitHub sees your IP address and which file was requested.</li>
+          <li><strong>No other connections:</strong> The extension itself does not contact any other domain. The ChatGPT prompt for timetables is only copied to your clipboard; you decide whether to paste it anywhere.</li>
           <li><strong>No Analytics or Crash Reporting:</strong> We do not integrate Google Analytics, Sentry, Mixpanel, Firebase, or any tracking SDKs.</li>
         </ul>
+        <p>
+          <strong>Android app:</strong> The app contains the same extension and a built-in browser, so the pages you open in it connect to their own websites. To show a site's icon, it asks that site for it and, if that fails, Google's favicon service, which receives the site's domain name.
+        </p>
       </section>
 
       <!-- 4. Data Storage -->
@@ -574,10 +605,28 @@
               <td>Timestamp of when attendance was last refreshed from the portal.</td>
               <td>Local device only</td>
             </tr>
+            <tr>
+              <td><code>nsa_course_details</code></td>
+              <td>Date, time slot, topic, and present or absent for each session, shown in the calendar.</td>
+              <td>Local device only</td>
+            </tr>
+            <tr>
+              <td><code>nsa_timetable_json</code>, <code>nsa_selected_batch</code>, <code>nsa_timetable_name_mode</code></td>
+              <td>Your weekly timetable, practical batch, and how course names are shown.</td>
+              <td>Local device only</td>
+            </tr>
+            <tr>
+              <td><code>nsa_sync_status</code>, <code>nsa_server_time_offset</code>, <code>nsa_settings</code></td>
+              <td>State of the last sync, the difference to the portal's clock, and display settings.</td>
+              <td>Local device only</td>
+            </tr>
           </tbody>
         </table>
         <p>
-          This cached data remains exclusively inside your browser profile and is never synced across Google accounts or transmitted outside your computer.
+          This data stays in your browser profile. The extension does not sync it to your Google account or send it anywhere. If the extension is updated while a portal page is open, that page may keep the same data in the portal's own local storage in your browser.
+        </p>
+        <p>
+          <strong>Android app:</strong> If you choose to save a login, the app stores it encrypted (AES-GCM, with a key held by Android Keystore) and unlocks it with your fingerprint or device PIN. If you turn on Auto-Login, it is filled in without that check. Saving logins is optional, and you can delete them in the app. Android's own device backup, if you use it, may include the app's data.
         </p>
       </section>
 
@@ -593,7 +642,7 @@
           The accessed attendance information is used exclusively to provide the extension's user-facing student utility features:
         </p>
         <ul>
-          <li><strong>Safe Leave Computation:</strong> Determining how many upcoming lectures or practicals can be safely missed without dropping below your threshold ($Target\%$).</li>
+          <li><strong>Safe Leave Computation:</strong> Determining how many upcoming lectures or practicals can be safely missed without dropping below your target percentage.</li>
           <li><strong>Catch-Up Calculation:</strong> Calculating the exact number of consecutive classes required to restore attendance when currently below target.</li>
           <li><strong>What-If Scenario Simulation:</strong> Computing projected percentage outcomes when taking 1, 2, 3, or more future leaves or attending extra sessions.</li>
           <li><strong>User Interfaces:</strong> Presenting results via the toolbar popup, the in-page floating menu, the single-course deep-dive drawer, and the full dashboard.</li>
@@ -612,7 +661,7 @@
           <strong>We do not share, sell, rent, monetize, or disclose your data to anyone.</strong>
         </p>
         <p>
-          There are no third-party advertising networks, analytics partners, data brokers, or hosting providers connected to this extension. Your attendance records are your private academic data.
+          There are no advertising networks, analytics partners, or data brokers connected to this extension. Public timetable files are downloaded from GitHub, as described in section 3. Your attendance records are your private academic data.
         </p>
       </section>
 
@@ -649,7 +698,11 @@
             </tr>
             <tr>
               <td><code>https://mis.nirmauni.ac.in/*</code></td>
-              <td>Restricts content script execution strictly to the official Nirma University MIS portal domain. The extension cannot access any other website.</td>
+              <td>Lets the extension run on the official Nirma University MIS portal and load course details from it. It does not run on any other website.</td>
+            </tr>
+            <tr>
+              <td><code>https://raw.githubusercontent.com/*</code></td>
+              <td>Used to download public class timetables from this project's GitHub repository.</td>
             </tr>
           </tbody>
         </table>
@@ -664,10 +717,10 @@
           <h2 class="card-title">8. Data Security</h2>
         </div>
         <p>
-          Because all data processing occurs within your browser's isolated extension sandbox:
+          How your data is protected:
         </p>
         <ul>
-          <li>Data in transit does not exist; records never travel over the public internet.</li>
+          <li>The extension's connections to the Nirma portal and GitHub use HTTPS. Your calculated results and saved records are not transmitted.</li>
           <li>Data at rest is secured by your operating system and Chrome's profile-level sandboxing.</li>
           <li>The extension enforces Content Security Policy (CSP) compliant with Chrome Manifest V3, prohibiting remote code execution or inline evaluation.</li>
         </ul>
@@ -685,8 +738,9 @@
           You have full and direct control over all data stored by the extension:
         </p>
         <ul>
-          <li><strong>Clearing Cached Attendance:</strong> You can clear cached data at any time by right-clicking the extension icon in Chrome &rarr; <em>Options</em> &rarr; <em>Clear Data</em>, or via Chrome's Clear Browsing Data settings.</li>
-          <li><strong>Uninstalling:</strong> Removing the extension from Chrome (<code>chrome://extensions</code>) immediately and permanently deletes all local storage and preferences associated with Nirma Smart Attendance.</li>
+          <li><strong>Deleting saved data:</strong> Remove the extension from Chrome (<code>chrome://extensions</code>). This deletes its stored attendance, timetable, and preferences. You can install it again afterwards.</li>
+          <li><strong>Portal page data:</strong> To also delete anything kept in the portal's local storage, clear the site data for <code>mis.nirmauni.ac.in</code> in Chrome's settings.</li>
+          <li><strong>Android app:</strong> Delete saved logins and cookies under Session &amp; Passwords in the app, or uninstall the app to remove its data from the device.</li>
         </ul>
       </section>
 
