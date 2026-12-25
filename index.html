@@ -1,442 +1,148 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nirma Smart Attendance</title>
-  <link rel="icon" type="image/png" href="assets/icons/icon32.png">
-  <style>
-    :root {
-      --bg: #f6f3ec;
-      --card-bg: #ffffff;
-      --surface: #faf8f4;
-      --text-main: #181715;
-      --text-muted: #5c574e;
-      --border: #e5dfd3;
-      --border-strong: #cfc6b6;
-      --accent: #b8431f;
-      --accent-hover: #9a3516;
-      --accent-soft: #fdf4f1;
-      --accent-border: #efc8bb;
-      --pine: #2d553b;
-      --pine-soft: #f2f7f4;
-      --pine-border: #bdd4c5;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html,
-    body {
-      height: 100svh;
-      min-height: 100svh;
-      overflow: hidden;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg);
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      line-height: 1.45;
-    }
-
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px 22px 18px;
-      width: 100%;
-      max-width: 510px;
-      max-height: calc(100svh - 32px);
-      box-shadow: 0 8px 24px -6px rgba(24, 23, 21, 0.08);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 14px;
-    }
-
-    .header-block {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .app-icon {
-      width: 62px;
-      height: 62px;
-      border-radius: 14px;
-      object-fit: contain;
-      box-shadow: 0 4px 12px rgba(24, 23, 21, 0.12);
-      margin-bottom: 10px;
-    }
-
-    h1 {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.3px;
-      color: var(--text-main);
-      margin-bottom: 3px;
-    }
-
-    p.subtitle {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      max-width: 390px;
-    }
-
-    .btn-portal {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      padding: 10px 16px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 700;
-      text-decoration: none;
-      background: var(--accent);
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba(184, 67, 31, 0.22);
-      transition: background-color 0.15s ease;
-    }
-
-    .btn-portal:hover {
-      background: var(--accent-hover);
-    }
-
-    a:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .install-sections {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      text-align: left;
-    }
-
-    .platform-label {
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 5px;
-      padding-left: 2px;
-    }
-
-    .install-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .option-box {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 5px;
-      padding: 10px 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      text-decoration: none;
-      color: var(--text-main);
-      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .option-box:hover {
-      border-color: var(--border-strong);
-      background: #ffffff;
-      box-shadow: 0 3px 10px rgba(24, 23, 21, 0.06);
-    }
-
-    .option-box.desktop-rec {
-      background: var(--accent-soft);
-      border-color: var(--accent-border);
-    }
-
-    .option-box.desktop-rec:hover {
-      border-color: var(--accent);
-    }
-
-    .option-box.android-rec {
-      background: var(--pine-soft);
-      border-color: var(--pine-border);
-    }
-
-    .option-box.android-rec:hover {
-      border-color: var(--pine);
-    }
-
-    .option-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .option-title {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text-main);
-      line-height: 1.25;
-    }
-
-    .option-tag {
-      font-size: 9.5px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 5px;
-      flex-shrink: 0;
-      line-height: 1.2;
-    }
-
-    .tag-accent {
-      background: var(--accent);
-      color: #ffffff;
-    }
-
-    .tag-pine {
-      background: var(--pine);
-      color: #ffffff;
-    }
-
-    .tag-muted {
-      background: #ffffff;
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-    }
-
-    .option-desc {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.35;
-    }
-
-    .option-action {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent);
-    }
-
-    .android-rec .option-action {
-      color: var(--pine);
-    }
-
-    .local-box {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 11px;
-      font-size: 11px;
-      color: var(--text-muted);
-      text-align: center;
-    }
-
-    .local-box strong {
-      color: var(--text-main);
-    }
-
-    /* Footer */
-    .unified-footer-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      line-height: 1;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .footer-made-by-text {
-      font-size: 13px;
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-    }
-
-    .github-log-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px 4px 5px;
-      border-radius: 9999px;
-      background: #181715;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-      text-decoration: none;
-      line-height: 1;
-      white-space: nowrap;
-      transition: background-color 0.15s ease;
-    }
-
-    .github-log-badge:hover {
-      background: #2b2926;
-    }
-
-    .github-log-icon-circle {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-      flex-shrink: 0;
-    }
-
-    .github-log-text {
-      color: #ffffff;
-      font-size: 12.5px;
-      font-weight: 600;
-      letter-spacing: 0.2px;
-      line-height: 1;
-    }
-
-    @media (max-width: 480px) {
-      body {
-        padding: 10px;
-      }
-      .card {
-        padding: 16px 14px 14px;
-        gap: 10px;
-        max-height: calc(100svh - 20px);
-      }
-      .app-icon {
-        width: 46px;
-        height: 46px;
-        margin-bottom: 6px;
-      }
-      h1 {
-        font-size: 17px;
-      }
-      p.subtitle {
-        font-size: 11.5px;
-      }
-      .install-grid {
-        grid-template-columns: 1fr;
-        gap: 6px;
-      }
-      .option-box {
-        padding: 8px 10px;
-        gap: 2px;
-      }
-      .option-desc {
-        display: none;
-      }
-    }
-
-    @media (max-height: 640px) {
-      .card {
-        padding: 14px 16px 12px;
-        gap: 9px;
-      }
-      .app-icon {
-        width: 44px;
-        height: 44px;
-        margin-bottom: 5px;
-      }
-      .local-box {
-        display: none;
-      }
-      .option-box {
-        padding: 8px 10px;
-        gap: 3px;
-      }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Nirma Smart Attendance: how many classes can I skip?</title>
+    <meta name="description" content="Reads your Nirma University attendance report and tells you how many classes you can skip in every subject, or how many you have to attend. Free for Chrome and Android.">
+    <link rel="canonical" href="https://shrey113.github.io/Nirma-Smart-Attendance/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://shrey113.github.io/Nirma-Smart-Attendance/">
+    <meta property="og:title" content="How many classes can I skip?">
+    <meta property="og:description" content="Nirma Smart Attendance reads your attendance report and answers with one number per subject. Free for Chrome and Android.">
+    <meta property="og:image" content="https://shrey113.github.io/Nirma-Smart-Attendance/assets/icons/main_app_icon.png">
+    <meta name="theme-color" content="#1c4fd6">
+    <link rel="icon" type="image/png" href="assets/icons/icon32.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+    <script src="site/theme.js"></script>
+    <link rel="stylesheet" href="site/theme.css">
+    <link rel="stylesheet" href="site/style.css">
 </head>
 <body>
-  <main class="card">
-    <header class="header-block">
-      <img src="assets/icons/icon128.png" alt="Nirma Smart Attendance Logo" class="app-icon">
-      <h1>Nirma Smart Attendance</h1>
-      <p class="subtitle">Client-side attendance calculator and what-if leave simulator for Nirma University Student Portal.</p>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+        <a class="brand" href="#top"><img src="assets/icons/icon128.png" alt="" width="36" height="36"><span>Nirma Smart Attendance</span></a>
+        <nav aria-label="Page"><a href="#try">Try it</a><a href="#functions">Functions</a><a href="#privacy">Privacy</a><a href="https://github.com/Shrey113/Nirma-Smart-Attendance">GitHub</a></nav>
+        <button class="theme-switch" type="button" aria-label="Light or dark mode"></button>
+        <a class="btn small" href="#install">Get it</a>
     </header>
 
-    <a href="https://github.com/Shrey113/Nirma-Smart-Attendance" target="_blank" rel="noopener" class="btn-portal">
-      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-      </svg>
-      Open GitHub
-    </a>
+    <main id="main">
+        <div class="tour" id="top">
+            <div class="stage" id="stage"><div id="room" aria-hidden="true"></div><p id="says" aria-hidden="true"></p></div>
+            <div class="steps">
+                <section class="step hero" data-step="hero"><div class="panel">
+                    <h1>How many classes can I skip?</h1>
+                    <p class="lead">Your attendance report shows a percentage. This app turns it into the number you were really looking for</p>
+                    <p class="actions"><a class="btn" data-get href="https://chromewebstore.google.com/detail/nirma-smart-attendance/onagdnciilbhdofbggenacnojlkolibe">Add to Chrome</a><a class="btn quiet" href="#try">Try your numbers</a></p>
+                    <p class="hint">Free, for Nirma University students. The duck reacts, press it</p>
+                </div></section>
 
-    <section class="install-sections" aria-label="Installation options">
-      <div>
-        <div class="platform-label">Desktop Installation</div>
-        <div class="install-grid">
-          <a href="https://chromewebstore.google.com/detail/nirma-smart-attendance/onagdnciilbhdofbggenacnojlkolibe" target="_blank" rel="noopener" class="option-box desktop-rec">
-            <div class="option-head">
-              <span class="option-title">Chrome Web Store</span>
-              <span class="option-tag tag-accent">Recommended</span>
-            </div>
-            <p class="option-desc">One-click install with automatic updates.</p>
-            <span class="option-action">Add to Chrome</span>
-          </a>
+                <section class="step" data-step="why"><div class="panel">
+                    <h2>I could count it by hand. I wrote code instead</h2>
+                    <p>Every student asks the same thing before a long weekend. The portal answers with 96%, which is correct and no help at all.</p>
+                    <p>So this is a whole browser extension, an Android app and a dashboard, all to find out if I can sleep in tomorrow.</p>
+                </div></section>
 
-          <a href="https://github.com/Shrey113/Nirma-Smart-Attendance/blob/main/data/install-manual-zip.md" target="_blank" rel="noopener" class="option-box">
-            <div class="option-head">
-              <span class="option-title">Manual ZIP Install</span>
-              <span class="option-tag tag-muted">Guide</span>
+                <section class="step" id="try" data-step="try"><div class="panel card">
+                    <h2>Ask before you skip</h2>
+                    <div class="counts">
+                        <div class="count"><span id="l-p">Attended</span><div><button type="button" data-do="p-" aria-label="One less attended">−</button><input id="p" inputmode="numeric" aria-labelledby="l-p" value="24"><button type="button" data-do="p+" aria-label="One more attended">+</button></div></div>
+                        <div class="count"><span id="l-t">Classes held</span><div><button type="button" data-do="t-" aria-label="One less held">−</button><input id="t" inputmode="numeric" aria-labelledby="l-t" value="25"><button type="button" data-do="t+" aria-label="One more held">+</button></div></div>
+                    </div>
+                    <fieldset class="goal"><legend>Target</legend><label><input type="radio" name="goal" value="75"><span>75%</span></label><label><input type="radio" name="goal" value="80"><span>80%</span></label><label><input type="radio" name="goal" value="85" checked><span>85%</span></label><label><input type="radio" name="goal" value="90"><span>90%</span></label></fieldset>
+                    <p class="answer" aria-live="polite"><strong id="num">3</strong><span id="verdict"></span></p>
+                    <p class="actions"><button type="button" class="btn" data-do="skip">Take a leave</button><button type="button" class="btn quiet" data-do="go">Go to class</button></p>
+                    <p class="code" id="formula"></p>
+                </div></section>
+
+                <section class="step" data-step="info"><div class="panel">
+                    <h2>One small button, right in the portal</h2>
+                    <p>Every row of your attendance report gets an Info button. Press it and the subject opens beside the table: leaves allowed, and what 1, 2, 3 or 4 leaves would do to your percentage.</p>
+                    <p class="note">Nothing to copy, nothing to type in</p>
+                </div></section>
+
+                <section class="step" data-step="all"><div class="panel">
+                    <h2>All subjects on one page</h2>
+                    <p>Lectures and practicals are counted separately, because the lab remembers who was missing.</p>
+                    <p>Add leaves and classes to any subject and see where it would end up, before your attendance does.</p>
+                </div></section>
+
+                <section class="step" data-step="back"><div class="panel">
+                    <h2>Skipped a little too much?</h2>
+                    <p>It counts the way back too: how many classes in a row until you reach your target.</p>
+                    <p>In this example it is 20. The duck believes in you, from a distance.</p>
+                </div></section>
+
+                <section class="step" data-step="week"><div class="panel">
+                    <h2>Your week, with the evidence</h2>
+                    <p>Load your timetable once. The calendar marks every class as present, absent, missing or holiday, so you know which Tuesday it was.</p>
+                </div></section>
+
+                <section class="step" data-step="phone"><div class="panel">
+                    <h2>Decide from bed</h2>
+                    <p>The Android app opens the portal with everything built in. It can fill in your login after your fingerprint, so you can check before the alarm rings twice.</p>
+                    <p class="actions"><a class="btn" href="https://github.com/Shrey113/Nirma-Smart-Attendance/releases/latest/download/Nirma_Smart_Attendance.apk">Download for Android</a></p>
+                    <p class="hint">APK file, about 185 MB</p>
+                </div></section>
             </div>
-            <p class="option-desc">Load unpacked source ZIP in browser.</p>
-            <span class="option-action">Read ZIP Guide</span>
-          </a>
         </div>
-      </div>
 
-      <div>
-        <div class="platform-label">Android Installation</div>
-        <div class="install-grid">
-          <a href="https://github.com/Shrey113/Nirma-Smart-Attendance/releases/latest/download/Nirma_Smart_Attendance.apk" target="_blank" rel="noopener" class="option-box android-rec">
-            <div class="option-head">
-              <span class="option-title">Android Application</span>
-              <span class="option-tag tag-pine">Recommended</span>
-            </div>
-            <p class="option-desc">Dedicated Android app with built-in MIS browser.</p>
-            <span class="option-action">Download APK</span>
-          </a>
+        <div class="paper">
+            <section class="wide" id="functions">
+                <h2>All functions</h2>
+                <p class="intro">Named the way I think about them</p>
+                <div class="groups">
+                    <div><h3>Your number</h3><dl>
+                        <div data-show="try"><dt>Leaves allowed</dt><dd class="code">canISkip()</dd><dd>How many classes you can miss in a subject and stay on target</dd></div>
+                        <div data-show="back"><dt>Way back</dt><dd class="code">regret()</dd><dd>How many classes in a row bring you back to your target</dd></div>
+                        <div data-show="info"><dt>What if</dt><dd class="code">whatIfISleep()</dd><dd>Your percentage after 1, 2, 3 or 4 leaves, or any mix you type in</dd></div>
+                        <div data-show="try"><dt>Target</dt><dd class="code">setGoal()</dd><dd>75, 80, 85 or 90%, and every number follows</dd></div>
+                    </dl></div>
+                    <div><h3>In the portal</h3><dl>
+                        <div data-show="info"><dt>Info button</dt><dd class="code">explainThisRow()</dd><dd>In every row of the attendance report</dd></div>
+                        <div data-show="info"><dt>Side panel</dt><dd class="code">openDrawer()</dd><dd>One subject in detail, with arrows to the next one</dd></div>
+                        <div data-show="phone"><dt>Quick list</dt><dd class="code">justTellMe()</dd><dd>All subjects in the toolbar popup, lectures and labs filtered with one tap</dd></div>
+                    </dl></div>
+                    <div><h3>Dashboard and calendar</h3><dl>
+                        <div data-show="all"><dt>Full view</dt><dd class="code">showEverything()</dd><dd>Every subject with leaves, simulation, search and filters</dd></div>
+                        <div data-show="all"><dt>Below target</dt><dd class="code">findTrouble()</dd><dd>Only the subjects that need you in the room</dd></div>
+                        <div data-show="week"><dt>Calendar</dt><dd class="code">whereWasI()</dd><dd>Your week with present, absent, missing and holiday</dd></div>
+                        <div data-show="week"><dt>Timetable</dt><dd class="code">importWeek()</dd><dd>Found online for some classes, or made from a photo with the prompt it gives you for ChatGPT</dd></div>
+                    </dl></div>
+                    <div><h3>On Android</h3><dl>
+                        <div data-show="phone"><dt>Portal built in</dt><dd class="code">openFromBed()</dd><dd>The same buttons, panel, dashboard and calendar on the phone</dd></div>
+                        <div data-show="phone"><dt>Saved login</dt><dd class="code">unlock(finger)</dd><dd>Kept encrypted on the phone, opened with fingerprint or PIN. Only if you want it</dd></div>
+                    </dl></div>
+                </div>
+            </section>
 
-          <a href="https://github.com/Shrey113/Nirma-Smart-Attendance/blob/main/data/install-mobile-browser.md" target="_blank" rel="noopener" class="option-box">
-            <div class="option-head">
-              <span class="option-title">Mobile Browser</span>
-              <span class="option-tag tag-muted">Guide</span>
-            </div>
-            <p class="option-desc">Install extension in a compatible browser.</p>
-            <span class="option-action">Browser Guide</span>
-          </a>
+            <section class="wide" id="install">
+                <h2>Installed faster than you find an excuse</h2>
+                <div class="ways">
+                    <div class="way main" data-show="info"><h3>Chrome, Edge or Brave</h3><p>One click, and it updates itself. Then open your attendance report</p><a class="btn" href="https://chromewebstore.google.com/detail/nirma-smart-attendance/onagdnciilbhdofbggenacnojlkolibe">Add to Chrome</a></div>
+                    <div class="way main" data-show="phone"><h3>Android</h3><p>Its own app with the portal inside. About 185 MB</p><a class="btn" href="https://github.com/Shrey113/Nirma-Smart-Attendance/releases/latest/download/Nirma_Smart_Attendance.apk">Download the app</a></div>
+                    <p class="more">Other ways: <a href="https://github.com/Shrey113/Nirma-Smart-Attendance/blob/main/data/install-manual-zip.md">from the source code</a> or <a href="https://github.com/Shrey113/Nirma-Smart-Attendance/blob/main/data/install-mobile-browser.md">in a mobile browser with extensions</a></p>
+                </div>
+            </section>
+
+            <section class="wide" id="privacy" data-show="hero">
+                <h2>I don't know your attendance, and I'd like to keep it that way</h2>
+                <div class="facts">
+                    <p><strong>Calculated on your device</strong>Your report is read in your own browser and saved only there</p>
+                    <p><strong>No server of mine</strong>The extension talks to the Nirma portal, and to GitHub when it looks for a timetable</p>
+                    <p><strong>No tracking, no ads</strong>The code is open, so you can check that sentence</p>
+                </div>
+                <p class="more"><a href="privacy.html">Privacy policy</a></p>
+            </section>
         </div>
-      </div>
-    </section>
+    </main>
 
-    <div class="local-box">
-      <strong>100% Local Processing:</strong> Zero server calls, credentials never leave your browser.
-    </div>
+    <footer><p>Made by <a href="https://github.com/Shrey113">shrey113</a>, probably during a lecture</p><p class="small">An independent student project, not made or approved by Nirma University. The numbers are for planning, the official record decides. Please attend some classes</p></footer>
 
-    <footer class="unified-footer-pill">
-      <span class="footer-made-by-text">Made with <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="#ef4444" stroke="#ef4444" style="vertical-align: -1px; display: inline-block;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by</span>
-      <a href="https://github.com/shrey113/Nirma-Smart-Attendance" target="_blank" rel="noopener" class="github-log-badge" title="GitHub: shrey113">
-        <span class="github-log-icon-circle">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-        </span>
-        <span class="github-log-text">shrey113</span>
-      </a>
-    </footer>
-  </main>
+    <script src="site/three.min.js"></script>
+    <script src="site/script.js"></script>
 </body>
 </html>
