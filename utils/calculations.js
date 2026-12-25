@@ -102,7 +102,7 @@
 
     /**
      * Target Calculator: Number of consecutive classes required to attend to reach target.
-     * Formula: ceil((target * total - present) / (1 - target))
+     * Formula: ceil((target% * total - 100 * present) / (100 - target%))
      * @param {number} present 
      * @param {number} total 
      * @param {number} targetPercent (e.g. 75, 80, 85, 90)
@@ -125,7 +125,9 @@
       }
 
       // (p + C) / (t + C) >= target => C >= (target * t - p) / (1 - target)
-      const needed = Math.ceil((target * t - p) / (1 - target));
+      // Counted in whole percent: with fractions, 0.8 * 3 - 2 lands just above 0.4 and ceil() adds a class too many.
+      const percent = Number(targetPercent) || 75;
+      const needed = Math.ceil((percent * t - 100 * p) / (100 - percent));
       return Math.max(0, needed);
     },
 
