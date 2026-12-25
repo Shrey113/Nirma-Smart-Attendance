@@ -1,7 +1,7 @@
 [versions]
-agp = "8.13.2"
-kotlin = "2.3.0"
-geckoview = "148.0.20260309125808"
+agp = "9.5.3"
+kotlin = "2.5.0"
+geckoview = "162.0.20261218144139"
 
 [libraries]
 geckoview = { module = "org.mozilla.geckoview:geckoview", version.ref = "geckoview" }

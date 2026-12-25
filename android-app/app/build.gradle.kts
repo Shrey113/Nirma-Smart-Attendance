@@ -3,13 +3,12 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
 }
 
 val extRootDir = rootProject.projectDir.parentFile
 
 // Sync Chrome extension code & icons into Android assets before every build
-val syncExtensionAssets by tasks.registering(Sync::class) {
+val syncExtensionAssets = tasks.register<Sync>("syncExtensionAssets") {
     val targetDir = layout.projectDirectory.dir("src/main/assets/ext").asFile
     into(targetDir)
     from(File(extRootDir, "manifest.json"))
@@ -70,16 +69,6 @@ tasks.named("preBuild").configure {
     dependsOn(syncExtensionAssets)
 }
 
-// Read extension version from manifest.json so app stays in sync
-val manifestFile = File(extRootDir, "manifest.json")
-val extVersionName: String = if (manifestFile.exists()) {
-    Regex("\"version\"\\s*:\\s*\"([^\"]+)\"")
-        .find(manifestFile.readText())
-        ?.groupValues?.get(1) ?: "1.1.0"
-} else {
-    "1.1.0"
-}
-
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
@@ -90,14 +79,18 @@ val hasReleaseKeystore = keystorePropertiesFile.exists() && releaseStoreFile?.ex
 
 android {
     namespace = "com.shrey.nirmasmartattendance"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.shrey.nirmasmartattendance"
         minSdk = 26
         targetSdk = 35
-        versionCode = 111
-        versionName = extVersionName
+        versionCode = 112
+        versionName = "0.3"
 
         ndk {
             // Keep APK single-ABI (arm64-v8a) to minimize GeckoView size
