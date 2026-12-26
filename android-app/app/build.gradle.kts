@@ -89,8 +89,8 @@ android {
         applicationId = "com.shrey.nirmasmartattendance"
         minSdk = 26
         targetSdk = 35
-        versionCode = 112
-        versionName = "0.3"
+        versionCode = 113
+        versionName = "0.4"
 
         ndk {
             // Keep APK single-ABI (arm64-v8a) to minimize GeckoView size
